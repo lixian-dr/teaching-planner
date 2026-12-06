@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📘</text></svg>"><title>Biology Teaching Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, formal working tool for a teacher — school office register, not a toy.
+   IDEA: the term planner on the staffroom wall: weeks laid out as a strip, documents issued from it.
+   PICTURE: the live term strip (teaching / test / exam weeks) at the top of Setup; tables are the work itself.
+   COLOUR and TYPE: deep school-uniform green field, white paper, flag-yellow accent; Public Sans throughout.
+   LAYOUT: green header band with tabs; one working column up to 1240px; tables scroll or stack on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f6,#0e1512);--paper:light-dark(#ffffff,#16201c);--ink:light-dark(#16211c,#e4ece7);--mute:light-dark(#5b6b63,#9fb1a7);--line:light-dark(#d9e2dc,#2a3a33);--g:#0d4a37;--g2:light-dark(#e3efe8,#1d3329);--y:#f2b705;--y2:light-dark(#fff4cf,#3a3115);--red:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{resize:vertical;line-height:1.4}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--y) 70%,transparent);outline-offset:1px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff}.btn.acc{background:var(--y);border-color:var(--y);color:#1b1500}
+.btn:disabled{opacity:.5;cursor:default}.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.scroll{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--g);color:#fff}
+.top .wrap{padding-top:22px;padding-bottom:0}
+.top h1{font-size:clamp(26px,4vw,38px);font-weight:800;letter-spacing:-.01em}
+.top p{margin:6px 0 14px;color:#cfe3d8;max-width:70ch}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{color:#e6f1eb;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.status{font-size:13px;color:#cfe3d8;margin-left:auto;align-self:center;padding:0 4px}
+</style>
+<header class="top"><div class="wrap">
+  <h1>Biology Teaching Planner</h1>
+  <p id="sub">Schemes of work, IDDR lesson plans and subject log books for the 2023 curriculum, issued as PDF.</p>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#setup">Setup</a><a href="#scheme">Scheme of work</a><a href="#lesson">Lesson plan</a><a href="#logbook">Log book</a>
+    <span class="status" id="status">Loading…</span>
+  </nav>
+</div></header>
+
+<style>
+main{padding:28px 0 60px}
+main>section>.card:first-child{margin-top:0}
+section[hidden]{display:none}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.h2{font-size:22px;font-weight:700;margin-bottom:12px}
+.note{font-size:14px;color:var(--mute)}
+.strip{display:flex;gap:3px;flex-wrap:wrap;margin:10px 0 4px}
+.wk{width:44px;height:46px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700;line-height:1.05;text-align:center}
+.wk small{display:block;font-weight:500;font-size:10px}
+.wk.teach{background:var(--g);color:#fff}.wk.test{background:var(--y);color:#1b1500}.wk.exam{background:#3d4a44;color:#fff}
+.gap{width:18px;display:grid;place-items:center;color:var(--mute);font-size:12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+<main class="wrap">
+
+<section id="v-setup">
+  <div class="card">
+    <h2 class="h2">School and teacher</h2>
+    <div class="grid">
+      <div><label for="s-school">Name of school</label><input id="s-school"></div>
+      <div><label for="s-teacher">Teacher's name</label><input id="s-teacher"></div>
+      <div><label for="s-subject">Subject</label><input id="s-subject"></div>
+      <div><label for="s-year">Year</label><input id="s-year" type="number" min="2024" max="2040"></div>
+    </div>
+  </div>
+  <div id="terms"></div>
+  <div class="card">
+    <h2 class="h2">Backup and restore</h2>
+    <p class="note" style="margin-top:0">Your work is saved in this browser on this device. Download a backup file now and then, and use it to move your work to another phone or computer.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="bk-save">Download backup</button>
+      <label class="btn" for="bk-file" style="margin:0;cursor:pointer">Restore from backup</label>
+      <input type="file" id="bk-file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <p class="note">Each box shows the term week number, then the month and week of the month (1–4) used in the scheme and log book. Dates are pre-filled from Waraka wa Elimu Na. 04 wa 2026 (Forms I–IV, 2027). Change them for a new year; every scheme, log book and lesson date follows.</p>
+</section>
+
+<style>
+.meters{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));margin:14px 0}
+.meter b{font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:6px;background:var(--g2);overflow:hidden;margin-top:6px}.bar span{display:block;height:100%;background:var(--g)}
+.bar.over span{background:var(--red)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:6px;border-bottom:2px solid var(--line)}
+.tbl td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td input,.tbl td textarea{padding:6px 8px;font-size:15px}
+.tbl .wkc{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.tbl .grp td{background:var(--g2);font-size:13px;color:var(--ink);padding:8px}
+.tbl .term td{background:var(--g);color:#fff;font-weight:700;font-size:15px}
+.tbl .over .wkc{color:var(--red)}
+.acts{display:grid;grid-template-columns:repeat(2,40px);gap:4px}
+@media(min-width:861px){.tbl.sch{table-layout:fixed}}
+.acts button{min-width:36px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--paper);cursor:pointer}
+@media(max-width:860px){.tbl thead{display:none}.tbl tr:not(.grp):not(.term){display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+ .tbl td{border:0;padding:2px 0}.tbl td.wide{grid-column:1/-1}.tbl td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);font-weight:600}
+ .tbl tr.grp,.tbl tr.term{display:block}.tbl tr.grp td,.tbl tr.term td{display:block}}
+</style>
+<section id="v-scheme" hidden>
+  <div class="card">
+    <div class="row">
+      <div style="flex:0 1 200px"><label for="sc-form">Form</label><select id="sc-form"></select></div>
+      <button class="btn pri" id="sc-pdf">Download scheme PDF</button>
+      <button class="btn" id="sc-lb">Download log book PDF</button>
+      <button class="btn" id="sc-reset">Reset to syllabus default</button>
+    </div>
+    <div class="meters" id="sc-meters"></div>
+    <p class="note">Edit any cell; weeks and months recalculate from the calendar. Main competence, specific competence, main activity and resources come from the 2023 syllabus.</p>
+  </div>
+  <div class="card scroll" style="padding:8px 12px"><table class="tbl sch" id="sc-table"></table></div>
+</section>
+
+<style>
+.stage{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.stage h3{font-size:17px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.stage h3 small{font-weight:500;color:var(--mute);font-size:13px}
+.st3{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));margin-top:8px}
+.tsum{font-weight:700;font-variant-numeric:tabular-nums}.tsum.bad{color:var(--red)}
+.saved li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.saved li span{flex:1 1 260px}
+.saved{list-style:none;margin:0;padding:0}
+.busy{color:var(--mute);font-size:14px}
+</style>
+<section id="v-lesson" hidden>
+  <div class="card">
+    <h2 class="h2">1. Choose the lesson</h2>
+    <div class="grid">
+      <div><label for="lp-form">Form</label><select id="lp-form"></select></div>
+      <div style="grid-column:span 2"><label for="lp-row">Specific learning activity (from the scheme)</label><select id="lp-row"></select></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div><label for="lp-date">Date</label><input id="lp-date" type="date"></div>
+      <div><label for="lp-time">Time</label><input id="lp-time" placeholder="08:00 – 09:20 a.m."></div>
+      <div><label for="lp-dur">Length</label><select id="lp-dur"><option value="40">40 minutes (single)</option><option value="80" selected>80 minutes (double)</option></select></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div><label for="lp-rb">Registered boys</label><input id="lp-rb" type="number" min="0"></div>
+      <div><label for="lp-rg">Registered girls</label><input id="lp-rg" type="number" min="0"></div>
+      <div><label for="lp-pb">Present boys</label><input id="lp-pb" type="number" min="0"></div>
+      <div><label for="lp-pg">Present girls</label><input id="lp-pg" type="number" min="0"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn acc" id="lp-draft">Draft the four stages with Claude</button>
+      <span class="busy" id="lp-busy"></span>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="h2">2. Check and edit</h2>
+    <div class="grid">
+      <div style="grid-column:1/-1"><label for="lp-act">Specific activity</label><textarea id="lp-act" rows="2"></textarea></div>
+      <div><label for="lp-res">Teaching and learning resources</label><textarea id="lp-res" rows="4"></textarea></div>
+      <div><label for="lp-ref">References</label><textarea id="lp-ref" rows="4"></textarea></div>
+    </div>
+    <p style="margin:14px 0 0">Stage times: <span class="tsum" id="lp-tsum"></span> <span class="note">· one item per line in each box</span></p>
+    <div id="lp-stages"></div>
+    <div style="margin-top:12px"><label for="lp-rem">Remarks (strength, weakness, way forward): fill in the blanks after teaching</label><textarea id="lp-rem" rows="3"></textarea></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn pri" id="lp-pdf">Download lesson plan PDF</button>
+      <button class="btn" id="lp-save">Save lesson</button>
+      <button class="btn" id="lp-new">New lesson</button>
+    </div>
+  </div>
+  <div class="card"><h2 class="h2">Saved lessons</h2><ul class="saved" id="lp-list"></ul></div>
+</section>
+
+<section id="v-logbook" hidden>
+  <div class="card">
+    <div class="row">
+      <div style="flex:0 1 200px"><label for="lb-form">Form</label><select id="lb-form"></select></div>
+      <button class="btn pri" id="lb-pdf">Download log book PDF</button>
+    </div>
+    <p class="note" style="margin-top:10px">Built from the scheme of work: one row per textbook sub-topic. Dates, signatures and comments stay blank for filling by hand.</p>
+  </div>
+  <div class="card scroll" style="padding:8px 12px"><table class="tbl" id="lb-table"></table></div>
+</section>
+</main>
+
+<style>
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;max-width:min(560px,92vw);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1;pointer-events:auto}#toast a{color:var(--y)}
+</style>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const FORMS = ["I", "II", "III", "IV"], FNAME = { I: "One", II: "Two", III: "Three", IV: "Four" };
+const STAGES = ["Introduction", "Competence Development", "Design", "Realisation"];
+const SPLIT = { 40: [5, 18, 10, 7], 80: [10, 35, 20, 15] };
+const DEF = {
+  school: "Kinzudi Secondary School", teacher: "Reuben Maige Lyebu", subject: "Biology", year: 2027,
+  terms: {
+    I: { name: "I", open: "2027-01-11", bclose: "2027-03-25", bopen: "2027-04-05", close: "2027-06-08", tests: [10], exams: 2 },
+    II: { name: "II", open: "2027-07-12", bclose: "2027-09-10", bopen: "2027-09-20", close: "2027-12-03", tests: [9], exams: 2 },
+  },
+};
+let DATA = null, settings = JSON.parse(JSON.stringify(DEF)), schemes = {}, lessons = [], cur = null;
+let sample = null, downloads = null;
+
+function toast(msg, html) { const t = $("#toast"); if (html) t.innerHTML = msg; else t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 4200); }
+
+/* ---------- storage: Claude db per person, localStorage fallback ---------- */
+const store = {
+  db: null, uid: null, chains: {}, timers: {},
+  local(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem("tp:" + k)); localStorage.setItem("tp:" + k, JSON.stringify(v)); } catch (e) { return null; } },
+  ref(k) { return this.db.doc(`data/users/${this.uid}/${k}`); },
+  async get(k) {
+    if (this.db) { try { const s = await this.ref(k).get(); if (s.exists) return s.data(); } catch (e) {} }
+    return this.local(k);
+  },
+  put(k, v, now) {
+    this.local(k, v);
+    clearTimeout(this.timers[k]);
+    const go = () => { if (!this.db) return; this.chains[k] = (this.chains[k] || Promise.resolve()).then(() => this.ref(k).set(v)).catch(() => toast("Could not save to your Claude account; kept on this device.")); };
+    if (now) go(); else this.timers[k] = setTimeout(go, 700);
+  },
+  lessonsCol() { return this.db.doc(`data/users/${this.uid}/profile`).collection("lessons"); },
+  async listLessons() {
+    if (this.db) { try { const q = await this.lessonsCol().get(); return q.docs.map(d => d.data()); } catch (e) {} }
+    return this.local("lessons") || [];
+  },
+  async saveLesson(L) {
+    const all = (this.local("lessons") || []).filter(x => x.id !== L.id); all.push(L); this.local("lessons", all);
+    if (this.db) await this.lessonsCol().doc(L.id).set(L);
+  },
+  async deleteLesson(id) {
+    this.local("lessons", (this.local("lessons") || []).filter(x => x.id !== id));
+    if (this.db) await this.lessonsCol().doc(id).delete();
+  },
+};
+
+/* ---------- derived data ---------- */
+const formData = f => DATA.forms[f];
+const rowsOf = f => schemes[f] || (schemes[f] = formData(f).rows.map((r, i) => ({ ...r, id: f + "-" + i })));
+const termCal = n => settings.terms[n];
+function placement(f) {
+  const out = {};
+  ["I", "II"].forEach(n => {
+    const { weeks } = Core.termWeeks(termCal(n));
+    const rows = rowsOf(f).filter(r => r.term === n);
+    out[n] = { weeks, ...Core.place(rows, weeks, formData(f).ppw) };
+  });
+  return out;
+}
+function ctxFor(f) {
+  const F = formData(f);
+  return { school: settings.school, teacher: settings.teacher, subject: settings.subject, year: settings.year, form: f, formName: FNAME[f], ppw: F.ppw,
+    terms: ["I", "II"].map(n => ({ name: n, cal: termCal(n), rows: rowsOf(f).filter(r => r.term === n) })),
+    references: [DATA.syllabusApa, F.apa].filter(Boolean) };
+}
+const saveScheme = f => store.put("scheme-" + f, { rows: schemes[f] });
+const saveSettings = () => store.put("settings", settings);
+
+/* ---------- PDF ---------- */
+function makePdf(doc, filename) {
+  if (!window.pdfMake) { toast("The PDF tool is still loading. Try again in a moment."); return; }
+  pdfMake.createPdf(doc).getBlob(async blob => {
+    if (downloads) {
+      try { await downloads.save({ filename, data: blob }); toast("Saved " + filename); return; }
+      catch (e) { if (e && e.code === "declined") return; if (e && e.code === "rate_limited") { toast("A save is already waiting for your answer."); return; } }
+    }
+    const url = URL.createObjectURL(blob);
+    try { const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
+    toast(`PDF ready: <a href="${url}" target="_blank" rel="noopener">open ${esc(filename)}</a>`, true);
+  });
+}
+
+/* ---------- Setup view ---------- */
+function renderSetup() {
+  $("#s-school").value = settings.school; $("#s-teacher").value = settings.teacher; $("#s-subject").value = settings.subject; $("#s-year").value = settings.year;
+  $("#terms").innerHTML = ["I", "II"].map(n => { const t = termCal(n); return `
+    <div class="card"><h2 class="h2">Term ${n}</h2>
+      <div class="grid">
+        <div><label for="t${n}-open">Term opens</label><input type="date" id="t${n}-open" value="${esc(t.open)}"></div>
+        <div><label for="t${n}-bclose">Short break: closes</label><input type="date" id="t${n}-bclose" value="${esc(t.bclose)}"></div>
+        <div><label for="t${n}-bopen">Short break: reopens</label><input type="date" id="t${n}-bopen" value="${esc(t.bopen)}"></div>
+        <div><label for="t${n}-close">Term closes</label><input type="date" id="t${n}-close" value="${esc(t.close)}"></div>
+        <div><label for="t${n}-tests">Mid-term test week(s), numbered as on the strip</label><input id="t${n}-tests" value="${esc(t.tests.join(", "))}" placeholder="e.g. 10"></div>
+        <div><label for="t${n}-exams">Exam weeks at end of term</label><input type="number" min="0" max="4" id="t${n}-exams" value="${esc(t.exams)}"></div>
+      </div>
+      <div class="strip" id="strip-${n}"></div>
+      <div class="legend"><span><i style="background:var(--g)"></i>Teaching</span><span><i style="background:var(--y)"></i>Mid-term test</span><span><i style="background:#3d4a44"></i>Examinations</span><span id="sum-${n}"></span></div>
+    </div>`; }).join("");
+  ["I", "II"].forEach(n => ["open", "bclose", "bopen", "close", "tests", "exams"].forEach(k => $(`#t${n}-${k}`).addEventListener("change", e => {
+    const v = e.target.value; const t = termCal(n);
+    if (k === "tests") t.tests = v.split(/[^0-9]+/).filter(Boolean).map(Number); else if (k === "exams") t.exams = Number(v) || 0; else t[k] = v;
+    saveSettings(); drawStrip(n);
+  })));
+  ["I", "II"].forEach(drawStrip);
+}
+function drawStrip(n) {
+  const { weeks } = Core.termWeeks(termCal(n));
+  const el = $("#strip-" + n);
+  el.innerHTML = weeks.map(w => `${w.afterBreak ? '<span class="gap" title="Short break">||</span>' : ""}<span class="wk ${w.kind}" title="Term week ${w.n}: ${esc(Core.fmt(w.first))} (${Core.MONTHS[w.month]} week ${w.wom})">${w.n}<small>${Core.MONTHS[w.month].slice(0, 3)} ${w.wom}</small></span>`).join("");
+  const teach = weeks.filter(w => w.kind === "teach").length;
+  $("#sum-" + n).textContent = `${weeks.length} weeks · ${teach} teaching · ${teach * 3} periods (Forms I–II) / ${teach * 4} (Forms III–IV)`;
+}
+["school", "teacher", "subject", "year"].forEach(k => $("#s-" + k).addEventListener("change", e => { settings[k] = k === "year" ? Number(e.target.value) : e.target.value; saveSettings(); }));
+
+/* ---------- Scheme view ---------- */
+function renderScheme() {
+  const f = $("#sc-form").value, P = placement(f), rows = rowsOf(f);
+  $("#sc-meters").innerHTML = ["I", "II"].map(n => { const p = P[n], pct = Math.min(100, p.cap ? p.used / p.cap * 100 : 0), over = p.used > p.cap;
+    return `<div class="meter">Term ${n}: <b>${p.used}</b> of <b>${p.cap}</b> periods ${over ? `<span style="color:var(--red)">· ${p.used - p.cap} too many</span>` : p.used < p.cap ? `· ${p.cap - p.used} spare` : "· exact"}<div class="bar ${over ? "over" : ""}"><span style="width:${pct}%"></span></div></div>`; }).join("");
+  let h = `<colgroup><col style="width:92px"><col style="width:25%"><col style="width:70px"><col style="width:10%"><col style="width:11%"><col style="width:10%"><col style="width:14%"><col style="width:19%"><col style="width:96px"></colgroup><thead><tr><th>Week</th><th>Specific learning activity</th><th>Periods</th><th>Method</th><th>Assessment tool</th><th>Reference</th><th>Log book topic / sub topic</th><th>Remarks</th><th></th></tr></thead><tbody>`;
+  ["I", "II"].forEach(n => {
+    h += `<tr class="term"><td colspan="9">Term ${n}</td></tr>`;
+    let lastKey = "";
+    P[n].items.forEach(it => {
+      const r = it.r, i = rows.indexOf(r), key = r.mc + r.sc + r.mla;
+      if (key !== lastKey) { h += `<tr class="grp"><td colspan="9"><b>${esc(r.mla)}</b><br>${esc(r.sc)}</td></tr>`; lastKey = key; }
+      h += `<tr class="${it.over ? "over" : ""}">
+        <td class="wkc" data-l="Week" data-wk="${i}">${esc(it.over ? "Over" : `Week ${Core.weekLabel(it.ws)}`)}<br><span class="note">${esc(it.month)}</span></td>
+        <td class="wide" data-l="Specific learning activity"><textarea rows="3" data-i="${i}" data-f="act">${esc(r.act)}</textarea></td>
+        <td data-l="Periods"><input type="number" min="1" max="20" data-i="${i}" data-f="p" value="${esc(r.p)}" style="width:72px"></td>
+        <td data-l="Method"><input data-i="${i}" data-f="meth" value="${esc(r.meth)}"></td>
+        <td data-l="Assessment tool"><input data-i="${i}" data-f="tool" value="${esc(r.tool)}"></td>
+        <td data-l="Reference"><input data-i="${i}" data-f="ref" value="${esc(r.ref)}"></td>
+        <td class="wide" data-l="Log book topic / sub topic"><input data-i="${i}" data-f="topic" value="${esc(r.topic)}" style="margin-bottom:4px"><input data-i="${i}" data-f="sub" value="${esc(r.sub)}"></td>
+        <td class="wide" data-l="Remarks"><textarea rows="3" data-i="${i}" data-f="remark">${esc(r.remark == null ? Core.defaultRemark(r) : r.remark)}</textarea></td>
+        <td class="wide" data-l=""><div class="acts">
+          <button data-a="up" data-i="${i}" aria-label="Move up">↑</button><button data-a="down" data-i="${i}" aria-label="Move down">↓</button>
+          <button data-a="dup" data-i="${i}" aria-label="Add a row below">＋</button><button data-a="term" data-i="${i}" aria-label="Move to other term">T${n === "I" ? "II" : "I"}</button>
+          <button data-a="del" data-i="${i}" aria-label="Delete row">✕</button></div></td></tr>`;
+    });
+  });
+  $("#sc-table").innerHTML = h + "</tbody>";
+}
+function refreshWeeks() {
+  const f = $("#sc-form").value, P = placement(f), rows = rowsOf(f);
+  ["I", "II"].forEach(n => P[n].items.forEach(it => { const c = document.querySelector(`[data-wk="${rows.indexOf(it.r)}"]`); if (!c) return; c.innerHTML = `${esc(it.over ? "Over" : `Week ${Core.weekLabel(it.ws)}`)}<br><span class="note">${esc(it.month)}</span>`; c.parentElement.classList.toggle("over", it.over); }));
+  const keep = document.activeElement; renderMetersOnly(P); if (keep) keep.focus();
+}
+function renderMetersOnly(P) {
+  $("#sc-meters").innerHTML = ["I", "II"].map(n => { const p = P[n], pct = Math.min(100, p.cap ? p.used / p.cap * 100 : 0), over = p.used > p.cap;
+    return `<div class="meter">Term ${n}: <b>${p.used}</b> of <b>${p.cap}</b> periods ${over ? `<span style="color:var(--red)">· ${p.used - p.cap} too many</span>` : p.used < p.cap ? `· ${p.cap - p.used} spare` : "· exact"}<div class="bar ${over ? "over" : ""}"><span style="width:${pct}%"></span></div></div>`; }).join("");
+}
+$("#sc-table").addEventListener("input", e => {
+  const el = e.target, i = el.dataset.i, f = el.dataset.f; if (i == null || !f) return;
+  const form = $("#sc-form").value, r = rowsOf(form)[i];
+  r[f] = f === "p" ? Math.max(0, Number(el.value) || 0) : el.value;
+  saveScheme(form); if (f === "p") refreshWeeks();
+});
+$("#sc-table").addEventListener("click", e => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const form = $("#sc-form").value, rows = rowsOf(form), i = Number(b.dataset.i), r = rows[i];
+  const sameTerm = d => { let j = i + d; while (j >= 0 && j < rows.length && rows[j].term !== r.term) j += d; return j; };
+  if (b.dataset.a === "up" || b.dataset.a === "down") { const j = sameTerm(b.dataset.a === "up" ? -1 : 1); if (j < 0 || j >= rows.length) return; rows[i] = rows[j]; rows[j] = r; }
+  if (b.dataset.a === "dup") rows.splice(i + 1, 0, { ...r, id: form + "-n" + Date.now(), act: "", p: 2, remark: "" });
+  if (b.dataset.a === "term") { r.term = r.term === "I" ? "II" : "I"; rows.splice(i, 1); if (r.term === "II") { const k = rows.findIndex(x => x.term === "II"); rows.splice(k < 0 ? rows.length : k, 0, r); } else { let k = -1; rows.forEach((x, j) => { if (x.term === "I") k = j; }); rows.splice(k + 1, 0, r); } }
+  if (b.dataset.a === "del") { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Sure?"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "✕"; }, 2500); return; } rows.splice(i, 1); }
+  saveScheme(form); renderScheme();
+});
+$("#sc-form").addEventListener("change", () => { renderScheme(); });
+$("#sc-reset").addEventListener("click", e => {
+  const b = e.currentTarget; if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Click again to reset"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Reset to syllabus default"; }, 3000); return; }
+  const f = $("#sc-form").value; delete schemes[f]; rowsOf(f); saveScheme(f); renderScheme(); b.dataset.sure = ""; b.textContent = "Reset to syllabus default"; toast(`Form ${f} scheme reset to the default.`);
+});
+$("#sc-pdf").addEventListener("click", () => { const f = $("#sc-form").value; makePdf(Core.schemeDoc(ctxFor(f)), `${settings.subject} Form ${FNAME[f]} Scheme of Work ${settings.year}.pdf`); });
+$("#sc-lb").addEventListener("click", () => { const f = $("#sc-form").value; makePdf(Core.logbookDoc(ctxFor(f)), `${settings.subject} Form ${FNAME[f]} Subject Log Book ${settings.year}.pdf`); });
+
+/* ---------- Log book view ---------- */
+function renderLogbook() {
+  const f = $("#lb-form").value, P = placement(f);
+  let h = `<thead><tr><th>S/n</th><th>Month</th><th>Week</th><th>Topic</th><th>Sub topic</th><th>Competences covered</th></tr></thead><tbody>`, sn = 0;
+  ["I", "II"].forEach(n => {
+    h += `<tr class="term"><td colspan="6">Term ${n}</td></tr>`;
+    const groups = [];
+    P[n].items.forEach(it => { const g = groups[groups.length - 1], t = it.r.topic, s = it.r.sub || it.r.act;
+      if (g && g.t === t && g.s === s) { g.ws.push(...it.ws); g.sc.add(it.r.sc); } else groups.push({ t, s, ws: [...it.ws], sc: new Set([it.r.sc]) }); });
+    groups.forEach(g => { sn++; h += `<tr><td data-l="S/n">${sn}</td><td data-l="Month">${esc(Core.monthLabel(g.ws) || "—")}</td><td data-l="Week">${esc(Core.weekLabel(g.ws))}</td><td data-l="Topic">${esc(g.t)}</td><td data-l="Sub topic">${esc(g.s)}</td><td class="wide" data-l="Competences">${esc([...g.sc].join("; "))}</td></tr>`; });
+  });
+  $("#lb-table").innerHTML = h + "</tbody>";
+}
+$("#lb-form").addEventListener("change", renderLogbook);
+$("#lb-pdf").addEventListener("click", () => { const f = $("#lb-form").value; makePdf(Core.logbookDoc(ctxFor(f)), `${settings.subject} Form ${FNAME[f]} Subject Log Book ${settings.year}.pdf`); });
+
+/* ---------- Lesson view ---------- */
+function blankLesson() {
+  return { id: "L" + Date.now(), form: $("#lp-form").value || "III", rowId: "", date: "", time: "08:00 – 09:20 a.m.", dur: 80, rb: "", rg: "", pb: "", pg: "",
+    act: "", resources: "", references: "", remarks: "", stages: STAGES.map((name, k) => ({ name, time: SPLIT[80][k], teaching: [], learning: [], criteria: [] })) };
+}
+function rowOptions() {
+  const f = $("#lp-form").value, P = placement(f);
+  $("#lp-row").innerHTML = ["I", "II"].map(n => `<optgroup label="Term ${n}">` + P[n].items.map(it => `<option value="${esc(it.r.id)}">${esc(it.month)} wk ${esc(Core.weekLabel(it.ws))} · ${esc(it.r.act.slice(0, 90))}</option>`).join("") + "</optgroup>").join("");
+}
+function findRow(f, id) { const P = placement(f); for (const n of ["I", "II"]) for (const it of P[n].items) if (it.r.id === id) return it; return null; }
+function pagesOf(ref) { const m = String(ref || "").match(/pp?\.\s*[\d–-]+/); return m ? m[0] : ""; }
+function apaWithPages(f, ref) {
+  const apa = formData(f).apa || DATA.syllabusApa, pg = pagesOf(ref);
+  if (!pg) return apa;
+  return apa.includes("(Rev. ed.)") ? apa.replace("(Rev. ed.)", `(Rev. ed., ${pg})`) : apa.replace(/\.\s*([^.]*)\.$/, `, ${pg}. $1.`);
+}
+function lessonRemark() {
+  const present = (Number(cur.pb) || 0) + (Number(cur.pg) || 0);
+  return `The specific activity was facilitated and completed as planned. About ___ out of ${present || "___"} students present met the assessment criteria and took an active part in the group work. However, ___ students needed more support to ___. Way forward: I will revise this briefly at the start of the next lesson and give extra practice to those students.`;
+}
+function applyRow(fromUser) {
+  const f = $("#lp-form").value, it = findRow(f, $("#lp-row").value); if (!it) return;
+  cur.form = f; cur.rowId = it.r.id; cur.act = it.r.act; cur.resources = it.r.res; cur.references = apaWithPages(f, it.r.ref);
+  if (fromUser && it.ws.length) cur.date = Core.iso(it.ws[0].first);
+  if (!cur.remarks || cur.remarkAuto) { cur.remarks = lessonRemark(); cur.remarkAuto = true; }
+  fillLesson();
+}
+function fillLesson() {
+  $("#lp-form").value = cur.form; rowOptions(); if (cur.rowId) $("#lp-row").value = cur.rowId;
+  ["date", "time", "rb", "rg", "pb", "pg"].forEach(k => $("#lp-" + k).value = cur[k] ?? "");
+  $("#lp-dur").value = String(cur.dur); $("#lp-act").value = cur.act; $("#lp-res").value = cur.resources; $("#lp-ref").value = cur.references; $("#lp-rem").value = cur.remarks || "";
+  $("#lp-stages").innerHTML = cur.stages.map((s, k) => `<div class="stage"><h3>${esc(s.name)} <small><label for="st${k}-time" style="display:inline;color:inherit">Minutes</label> <input id="st${k}-time" data-k="${k}" data-f="time" type="number" min="1" value="${esc(s.time)}" style="width:80px;display:inline-block"></small></h3>
+    <div class="st3">
+      <div><label for="st${k}-t">Teaching activities</label><textarea id="st${k}-t" rows="5" data-k="${k}" data-f="teaching">${esc(s.teaching.join("\n"))}</textarea></div>
+      <div><label for="st${k}-l">Learning activities</label><textarea id="st${k}-l" rows="5" data-k="${k}" data-f="learning">${esc(s.learning.join("\n"))}</textarea></div>
+      <div><label for="st${k}-c">Assessment criteria</label><textarea id="st${k}-c" rows="5" data-k="${k}" data-f="criteria">${esc(s.criteria.join("\n"))}</textarea></div>
+    </div></div>`).join("");
+  tsum();
+}
+function tsum() { const t = cur.stages.reduce((a, s) => a + Number(s.time || 0), 0), el = $("#lp-tsum"); el.textContent = `${t} of ${cur.dur} minutes`; el.classList.toggle("bad", t !== Number(cur.dur)); }
+$("#lp-stages").addEventListener("input", e => { const el = e.target, k = el.dataset.k, f = el.dataset.f; if (k == null) return;
+  cur.stages[k][f] = f === "time" ? Number(el.value) || 0 : el.value.split("\n").map(x => x.trim()).filter(Boolean); if (f === "time") tsum(); });
+[["date", "date"], ["time", "time"], ["rb", "rb"], ["rg", "rg"], ["pb", "pb"], ["pg", "pg"], ["act", "act"], ["res", "resources"], ["ref", "references"], ["rem", "remarks"]]
+  .forEach(([id, k]) => $("#lp-" + id).addEventListener("input", e => { cur[k] = e.target.value; if (k === "remarks") cur.remarkAuto = false; if ((k === "pb" || k === "pg") && cur.remarkAuto) { cur.remarks = lessonRemark(); $("#lp-rem").value = cur.remarks; } }));
+$("#lp-dur").addEventListener("change", e => { cur.dur = Number(e.target.value); cur.stages.forEach((s, k) => s.time = SPLIT[cur.dur][k]); cur.time = cur.dur === 40 ? "08:00 – 08:40 a.m." : "08:00 – 09:20 a.m."; fillLesson(); });
+$("#lp-form").addEventListener("change", () => { rowOptions(); applyRow(true); });
+$("#lp-row").addEventListener("change", () => applyRow(true));
+$("#lp-new").addEventListener("click", () => { const keep = { rb: cur.rb, rg: cur.rg, pb: cur.pb, pg: cur.pg }; cur = { ...blankLesson(), ...keep }; fillLesson(); applyRow(true); toast("New lesson started."); });
+
+function lessonPdfData() {
+  const it = findRow(cur.form, cur.rowId); const r = it ? it.r : {};
+  const d = cur.date ? Core.parse(cur.date) : null;
+  const dateText = d ? `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getUTCDay()]}, ${Core.fmt(d)}` : "";
+  return { teacher: settings.teacher, subject: settings.subject, school: settings.school, class: `Form ${FNAME[cur.form]}`, time: cur.time ? `${cur.time} (${cur.dur} minutes)` : `${cur.dur} minutes`, dateText,
+    students: { rb: cur.rb, rg: cur.rg, pb: cur.pb, pg: cur.pg }, mc: r.mc, sc: r.sc, mla: r.mla, act: cur.act, resources: cur.resources, references: cur.references, stages: cur.stages, remarks: cur.remarks };
+}
+$("#lp-pdf").addEventListener("click", () => {
+  const short = (cur.act || "lesson").split(/\s+/).slice(0, 6).join(" ").replace(/[^A-Za-z0-9 \-]/g, "");
+  makePdf(Core.lessonDoc(lessonPdfData()), `${settings.subject} Form ${FNAME[cur.form]} Lesson Plan ${cur.date || ""} ${short}.pdf`.replace(/\s+/g, " "));
+});
+$("#lp-save").addEventListener("click", async () => {
+  try { cur.savedAt = Date.now(); await store.saveLesson(JSON.parse(JSON.stringify(cur))); lessons = lessons.filter(x => x.id !== cur.id).concat([JSON.parse(JSON.stringify(cur))]); renderLessons(); toast("Lesson saved."); }
+  catch (e) { toast("Could not save the lesson to your Claude account."); }
+});
+function renderLessons() {
+  const l = [...lessons].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  $("#lp-list").innerHTML = l.length ? l.map(x => `<li><span><b>${esc(x.date || "No date")}</b> · Form ${esc(x.form)} · ${esc((x.act || "").slice(0, 100))}</span>
+    <button class="btn sm" data-open="${esc(x.id)}">Open</button><button class="btn sm" data-del="${esc(x.id)}">Delete</button></li>`).join("") : `<li class="note">No saved lessons yet. Draft one above and press Save lesson.</li>`;
+}
+$("#lp-list").addEventListener("click", async e => {
+  const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]");
+  if (o) { cur = JSON.parse(JSON.stringify(lessons.find(x => x.id === o.dataset.open))); fillLesson(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  if (d) { if (d.dataset.sure !== "1") { d.dataset.sure = "1"; d.textContent = "Sure?"; return; } await store.deleteLesson(d.dataset.del).catch(() => {}); lessons = lessons.filter(x => x.id !== d.dataset.del); renderLessons(); }
+});
+
+/* ---------- Claude drafting ---------- */
+function prompt() {
+  const it = findRow(cur.form, cur.rowId); const r = it ? it.r : {};
+  const present = (Number(cur.pb) || 0) + (Number(cur.pg) || 0);
+  return `You are helping a Tanzanian secondary school Biology teacher write a lesson plan for the 2023 revised curriculum, using the TIE IDDR framework.
+
+Lesson details
+- Class: Form ${FNAME[cur.form]}; lesson length: ${cur.dur} minutes${present ? `; students present: ${present}` : ""}.
+- Main competence: ${r.mc}
+- Specific competence: ${r.sc}
+- Main learning activity (syllabus): ${r.mla}
+- Specific learning activity for this lesson: ${cur.act}
+- Method suggested in the scheme: ${r.meth}
+- Syllabus resources: ${r.res}
+- Textbook reference: ${cur.references}
+
+Write the four stages exactly, in this order:
+1. Introduction (engage learners, draw out prior knowledge with a question, specimen, demonstration or song; find misconceptions).
+2. Competence Development (main building of the competence: group work, reading, observation, practical work, presentation and teacher clarification; usually the longest stage).
+3. Design (learners apply the learning to a real-life situation in Tanzania such as the home, farm, market, health or environment, and present solutions).
+4. Realisation (assessment of achievement: quiz, performance task, exit ticket, self- and peer-assessment; evidence is used for remarks).
+
+Rules
+- Stage times are whole minutes that add up to exactly ${cur.dur}. A typical split is ${SPLIT[cur.dur].join(" / ")}.
+- Each stage has 2 to 4 teaching activities and 2 to 3 learning activities, each one short sentence (at most 28 words). Teaching activities start with verbs such as Guide, Organise, Ask, Display, Demonstrate. Learning activities start with verbs such as Discuss, Observe, Record, Present, Answer.
+- Each stage has 1 or 2 assessment criteria written as a completed result in the passive voice, for example "Each type of tropic response is described correctly."
+- Be scientifically accurate for the Tanzanian O-level syllabus. Use plain English suitable for an official school document. No emoji, no markdown.
+- Keep everything concise: the whole stage table must fit on one A4 page.
+- Use only teaching and learning resources commonly found in an ordinary Tanzanian public secondary school or its surroundings: chalkboard and chalk, the TIE textbook, manila charts drawn by the teacher, marker pens, real specimens from the school compound, home or local market/butcher, basic laboratory apparatus (test tubes, beakers, heat source, hand lens, the school microscope) and common reagents (iodine, Benedict's solution, lime water, ethanol). Do not use projectors, computers, models, internet or special equipment; a teacher's mobile phone may show a short video only if the method is ICT-based learning. Give the resources as one sentence and make every stage use only these.
+- Write remarks for after the lesson in the TIE style (strength, weakness, way forward) as one short paragraph the teacher can edit, leaving blanks as ___ for numbers of students, e.g. "The specific activity was facilitated and completed. About ___ out of ${present || "___"} students ... However, ___ students ... Way forward: I will ..."
+
+Return JSON only, with this shape:
+{"resources": "...", "remarks": "...", "stages": [{"name": "Introduction", "time": 10, "teaching": ["..."], "learning": ["..."], "criteria": ["..."]}, {"name": "Competence Development", ...}, {"name": "Design", ...}, {"name": "Realisation", ...}]}`;
+}
+$("#lp-draft").addEventListener("click", async () => {
+  if (!sample) return;
+  if (!cur.rowId) { toast("Choose a specific learning activity first."); return; }
+  const btn = $("#lp-draft"), busy = $("#lp-busy"); btn.disabled = true; busy.textContent = "Claude is drafting the stages…";
+  try {
+    const v = await sample.json(prompt(), { modelTier: "default" });
+    const st = Array.isArray(v && v.stages) ? v.stages : [];
+    if (st.length !== 4) throw new Error("shape");
+    const arr = x => (Array.isArray(x) ? x : [x]).map(s => String(s == null ? "" : s).trim()).filter(Boolean);
+    cur.stages = STAGES.map((name, k) => ({ name, time: Number(st[k].time) || SPLIT[cur.dur][k], teaching: arr(st[k].teaching), learning: arr(st[k].learning), criteria: arr(st[k].criteria) }));
+    if (v.resources) cur.resources = String(v.resources);
+    if (v.remarks && (!cur.remarks || cur.remarkAuto)) { cur.remarks = String(v.remarks); cur.remarkAuto = true; }
+    fillLesson(); busy.textContent = "Draft ready. Read it through and edit before downloading.";
+  } catch (e) {
+    busy.textContent = "";
+    if (e && e.code === "not_granted") { btn.hidden = true; toast("Drafting with Claude isn't available here. You can type the stages yourself."); }
+    else if (e && e.code === "not_configured") toast("Drafting is not switched on for this site yet. You can type the stages yourself.");
+    else if (e && e.code === "rate_limited") toast("Too many drafts in a short time. Wait a minute and try again.");
+    else toast("The draft didn't come back in the right shape. Please try again.");
+  } finally { btn.disabled = false; }
+});
+
+/* ---------- backup ---------- */
+$("#bk-save").addEventListener("click", () => {
+  const out = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("tp:")) out[k] = localStorage.getItem(k); }
+  const blob = new Blob([JSON.stringify({ app: "teaching-planner", saved: new Date().toISOString(), data: out })], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Teaching Planner backup " + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click(); a.remove();
+  toast("Backup downloaded.");
+});
+$("#bk-file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); if (!j || j.app !== "teaching-planner" || !j.data) throw 0;
+    Object.entries(j.data).forEach(([k, v]) => { if (k.startsWith("tp:")) localStorage.setItem(k, v); });
+    toast("Backup restored. Reloading…"); setTimeout(() => location.reload(), 900);
+  } catch (err) { toast("That file is not a Teaching Planner backup."); }
+  e.target.value = "";
+});
+
+/* ---------- routing ---------- */
+const VIEWS = ["setup", "scheme", "lesson", "logbook"];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "scheme";
+  VIEWS.forEach(x => { $("#v-" + x).hidden = x !== v; const a = document.querySelector(`.tabs a[href="#${x}"]`); if (x === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (!DATA) return;
+  if (v === "setup") renderSetup(); if (v === "scheme") renderScheme(); if (v === "logbook") renderLogbook(); if (v === "lesson") { fillLesson(); renderLessons(); }
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- start ---------- */
+["#sc-form", "#lp-form", "#lb-form"].forEach(s => $(s).innerHTML = FORMS.map(f => `<option value="${f}">Form ${FNAME[f]}</option>`).join(""));
+["#sc-form", "#lp-form", "#lb-form"].forEach(s => $(s).value = "III");
+route();
+(async () => {
+  try { DATA = await (await fetch("data.json")).json(); } catch (e) { $("#status").textContent = "Could not load the syllabus data."; return; }
+  cur = blankLesson();
+  sample = {
+    async json(text) {
+      const r = await fetch("/api/draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: text }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { const e = new Error(j.error || "failed"); e.code = j.code || "failed"; e.msg = j.error; throw e; }
+      return j.result;
+    },
+  };
+  const cl = window.claude;
+  if (cl && cl.use) {
+    const [db, user, smp, dl] = await Promise.all(["db", "user", "sample", "downloads"].map(n => cl.use(n).catch(() => null)));
+    sample = smp; downloads = dl;
+    if (db && user) { try { const id = await user.id(); if (id) { store.db = db; store.uid = id; } } catch (e) {} }
+  }
+  if (!sample) $("#lp-draft").hidden = true;
+  const s = await store.get("settings"); if (s && s.terms) settings = s;
+  for (const f of FORMS) {
+    const d = await store.get("scheme-" + f);
+    if (d && Array.isArray(d.rows)) {
+      const res = new Map(formData(f).rows.map(r => [r.mla, r.res]));
+      schemes[f] = d.rows.map(r => ({ ...r, res: res.get(r.mla) || r.res }));
+    }
+  }
+  lessons = await store.listLessons();
+  $("#status").textContent = store.db ? "Saved to your Claude account" : "Saved on this device";
+  rowOptions(); applyRow(true); route();
+})();
+}
+</script>
+</body>
+</html>
