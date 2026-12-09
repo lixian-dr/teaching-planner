@@ -3,7 +3,6 @@
 // (AI_GATEWAY_API_KEY, or the project's automatic OIDC token on Vercel).
 
 const ANTHROPIC_MODEL = process.env.DRAFT_MODEL || "claude-sonnet-5-5";
-const GATEWAY_MODEL = process.env.GATEWAY_MODEL || "anthropic/claude-sonnet-5.5";
 // Only the system owner and teachers the owner approved can draft (members.planner_access),
 // so nobody else can run up the AI bill through this address.
 const { plannerAccess, refuse } = require("./_lib/access.js");
@@ -28,15 +27,26 @@ async function viaAnthropic(prompt) {
   return (j.content || []).filter(c => c.type === "text").map(c => c.text).join("");
 }
 
+// Models tried in order. On the free AI Gateway credit some models are not allowed (403 naming the free tier):
+// then the next one is tried. With purchased credit the first one is used.
+const GATEWAY_MODELS = (process.env.GATEWAY_MODEL ? [process.env.GATEWAY_MODEL] : []).concat(["anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5"])
+  .filter((m, i, a) => a.indexOf(m) === i);
 async function viaGateway(prompt, token) {
-  const r = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: "Bearer " + token },
-    body: JSON.stringify({ model: GATEWAY_MODEL, max_tokens: 4000, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }] }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error((j.error && (j.error.message || j.error)) || "AI Gateway error " + r.status), { status: r.status });
-  return j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : "";
+  let last;
+  for (const model of GATEWAY_MODELS) {
+    const r = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + token },
+      body: JSON.stringify({ model, max_tokens: 4000, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }] }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { console.log("draft ok via", model); return j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : ""; }
+    const msg = String((j.error && (j.error.message || j.error)) || "AI Gateway error " + r.status);
+    last = Object.assign(new Error(msg), { status: r.status });
+    if (!(r.status === 403 && /free tier/i.test(msg))) throw last;      // only a free-tier refusal moves on to the next model
+    console.error("draft: " + model + " not on the free tier, trying the next model");
+  }
+  throw last;
 }
 
 module.exports = async (req, res) => {
