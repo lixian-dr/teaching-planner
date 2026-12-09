@@ -253,6 +253,23 @@ function toast(msg, html) { const t = $("#toast"); if (html) t.innerHTML = msg; 
    On innovista-shule.vercel.app the planner is served at /planner/ and shares the Hub's one sign-in. */
 const CLOUD = { url: "https://fdfezzqqzdqoxbkweffo.supabase.co", key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkZmV6enFxemRxb3hia3dlZmZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNTU2MTcsImV4cCI6MjExMTgzMTYxN30.VippVTQv1sUvDT36VPgmgA87w7srEnhac519sxdwPyY" };
 const ONHUB = /^\/planner(\/|$)/.test(location.pathname), META_KEY = "tp-sync";
+/* Innovista Shule: a way back to the Hub's home. The installed app has no browser Back button, so when this app is
+   opened inside Innovista Shule it shows a small "Innovista Shule" button (bottom left) that returns home. */
+(function () {
+  if (!ONHUB) return;
+  var add = function () {
+    if (document.getElementById('shule-home')) return;
+    var a = document.createElement('a'); a.id = 'shule-home'; a.href = '/';
+    a.title = 'Rudi Innovista Shule (Back to Innovista Shule)'; a.setAttribute('aria-label', a.title);
+    var i = document.createElement('span'); i.setAttribute('aria-hidden', 'true'); i.textContent = '⌂'; i.style.fontSize = '18px';
+    var t = document.createElement('b'); t.textContent = 'Innovista Shule'; if (innerWidth < 600) t.style.display = 'none';
+    a.appendChild(i); a.appendChild(t);
+    a.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;align-items:center;gap:6px;min-width:44px;height:44px;padding:0 14px;justify-content:center;border-radius:22px;background:#0e6b55;color:#fff;font:600 14px/1 system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:.94';
+    document.body.appendChild(a);
+  };
+  if (document.body) add(); else addEventListener('DOMContentLoaded', add);
+})();
+
 const sb = window.supabase ? window.supabase.createClient(CLOUD.url, CLOUD.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 const device = () => { const u = navigator.userAgent || ""; return /Android/.test(u) ? "Android" : /iPhone|iPad/.test(u) ? "iPhone/iPad" : /Windows/.test(u) ? "Windows" : /Mac/.test(u) ? "Mac" : "Browser"; };
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };

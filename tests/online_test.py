@@ -98,6 +98,7 @@ with sync_playwright() as pw:
     ok(A.is_hidden('#auth'), 'Hub sign-in reused: no sign-in dialog')
     ok('Saved online' in status(A), 'status shows saved online (%s)' % status(A))
     ok(A.inner_text('#acct').startswith('Toka'), 'sign-out button shown')
+    ok(A.get_attribute('#shule-home', 'href') == '/', 'inside Innovista Shule: a button back to its home')
     # 2. a change goes online
     set_school(A, 'Kinzudi Secondary School')
     ok(ROWS.get('u1') and ROWS['u1']['data'].get('settings', {}).get('school') == 'Kinzudi Secondary School', 'change saved online')
@@ -131,6 +132,7 @@ with sync_playwright() as pw:
     USERS['u3'] = {'email': 'mgeni@shule.test', 'pw': 'mgeni2026'}
     D = device(path='own'); open_app(D, 'own')
     ok(D.query_selector('#a-local') is None, 'no "use on this device only" option any more')
+    ok(D.query_selector('#shule-home') is None, 'own address: no Innovista Shule button')
     D.fill('#a-email', 'mgeni@shule.test'); D.fill('#a-pass', 'mgeni2026'); D.click('#a-go'); D.wait_for_timeout(1800)
     ok(D.is_visible('#blocked') and '0692 219 480' in D.inner_text('#blocked') and 'mgeni@shule.test' in D.inner_text('#blocked'), 'not approved: contact message with WhatsApp and who is signed in')
     ok('u3' not in SYL_CALLS and D.evaluate("localStorage.getItem('tp-syllabus')") is None and D.input_value('#s-school') in ('', None), 'not approved: syllabus never sent, nothing loaded')
