@@ -745,7 +745,7 @@ $("#lp-draft").addEventListener("click", async () => {
     fillLesson(); busy.textContent = "Draft ready. Read it through and edit before downloading.";
   } catch (e) {
     busy.textContent = "";
-    if (e && e.code === "not_granted") toast("Kuandaa kwa Claude hakujawekwa kwenye seva bado — unaweza kuandika hatua mwenyewe. (Drafting with Claude is not set up on the server yet; you can type the stages yourself.)");
+    if (e && e.code === "not_granted") toast("Kuandaa kwa Claude hapa kunahitaji salio la AI. Andaa hatua kwenye toleo la Mpango ndani ya Claude, au ziandike mwenyewe. (Drafting here needs AI credit — draft in the Planner on Claude, or type the stages yourself.)");
     else if (e && e.code === "sign_in") toast("Ingia kwanza ili kutumia Claude kuandaa hatua. (Sign in first to draft with Claude.)");
     else if (e && e.code === "rate_limited") toast("Too many drafts in a short time. Wait a minute and try again.");
     else if (e && e.code === "no_access") toast("Unahitaji ruhusa ya Mpango. (Planner permission needed.)");
