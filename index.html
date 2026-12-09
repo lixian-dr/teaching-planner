@@ -334,6 +334,7 @@ function friendly(e) {
   const m = (e && e.message) || String(e);
   if (/Invalid login/i.test(m)) return "Barua pepe au nenosiri si sahihi (Wrong email or password)";
   if (/not confirmed/i.test(m)) return "Thibitisha barua pepe yako kwanza (Confirm your email first)";
+  if (/Password should|weak.password/i.test(m)) return "Nenosiri liwe na herufi 8 au zaidi, likiwa na herufi na namba (Password needs 8 or more characters, with letters and numbers)";
   if (/already registered/i.test(m)) return "Barua pepe hii tayari ina akaunti — ingia (This email already has an account — sign in)";
   if (/fetch|network/i.test(m)) return "Hakuna mtandao. Jaribu tena. (No internet — try again.)";
   return m;
@@ -351,7 +352,7 @@ function signIn(mode) {
       const email = $("#a-email").value.trim(), pass = $("#a-pass").value, back = location.origin + location.pathname;
       try {
         if (aMode === "in") { const r = await sb.auth.signInWithPassword({ email, password: pass }); if (r.error) throw r.error; return finish(r.data.user); }
-        if (aMode === "newpass" || aMode === "up") { if (pass.length < 6) throw new Error("Nenosiri liwe na herufi 6 au zaidi (Password needs 6 or more characters)"); }
+        if (aMode === "newpass" || aMode === "up") { if (pass.length < 8 || !/[A-Za-z]/.test(pass) || !/[0-9]/.test(pass)) throw new Error("Nenosiri liwe na herufi 8 au zaidi, likiwa na herufi na namba (Password needs 8 or more characters, with letters and numbers)"); }
         if (aMode === "newpass") { const r = await sb.auth.updateUser({ password: pass }); if (r.error) throw r.error; return finish(r.data.user); }
         if (aMode === "up") {
           const r = await sb.auth.signUp({ email, password: pass, options: { data: { full_name: $("#a-name").value.trim() }, emailRedirectTo: back } }); if (r.error) throw r.error;
