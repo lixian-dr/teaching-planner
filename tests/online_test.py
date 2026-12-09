@@ -13,6 +13,12 @@ USERS = {'u1': {'email': 'mwalimu@kinzudi.test', 'pw': 'mwalimu2026'}}
 ALLOWED = {'u1', 'u2'}                      # the owner and teachers the owner approved (members.planner_access)
 SYL = os.path.join(ROOT, 'api/_lib/syllabus.json')
 TOK, ROWS, SNAPS, CALLS, SYL_CALLS = {}, {}, [], [], []
+# the owner's STS: Form 3A with 3 girls and 2 boys; attendance on Monday 11 Jan 2027: 2 girls and 1 boy present (one of them late)
+STS = {'u1': {'classes': [{'id': 'c3a', 'name': 'Form 3A', 'form': 3, 'days': [1]}],
+              'students': [{'id': 's1', 'classId': 'c3a', 'gender': 'F'}, {'id': 's2', 'classId': 'c3a', 'gender': 'F'}, {'id': 's3', 'classId': 'c3a', 'gender': 'F'},
+                           {'id': 's4', 'classId': 'c3a', 'gender': 'M'}, {'id': 's5', 'classId': 'c3a', 'gender': 'M'}],
+              'attendance': [{'id': 'a1', 'classId': 'c3a', 'date': '2027-01-11', 'period': 1, 'marks': {'s1': 'P', 's2': 'L', 's3': 'A', 's4': 'P', 's5': 'A'}}],
+              'lessons': []}}
 LOCK = threading.RLock()
 
 def session(uid):
@@ -37,6 +43,9 @@ def handler(route, req):
         if not uid: return J({'message': 'permission denied'}, 401)
         if p == '/rest/v1/rpc/planner_my_access': return J({'allowed': uid in ALLOWED, 'owner': uid == 'u1'})
         single = 'vnd.pgrst.object' in req.headers.get('accept', '')
+        if p == '/rest/v1/sts_data':
+            row = STS.get(uid)
+            return J(row if single else ([row] if row else [])) if row or not single else J(None)
         eq = lambda k: (q.get(k, [''])[0]).replace('eq.', '')
         if p == '/rest/v1/tp_data':
             if eq('user_id') and eq('user_id') != uid: return J([])
@@ -94,7 +103,7 @@ with sync_playwright() as pw:
         pg.fill('#s-school', name); pg.dispatch_event('#s-school', 'change'); pg.dispatch_event('#s-school', 'input'); pg.wait_for_timeout(2600)
 
     # 1. signed in on the Hub: no sign-in dialog; nothing online yet and nothing on the device
-    A = device(seed=session('u1')); open_app(A)
+    A = device(seed=session('u1')); open_app(A); A.wait_for_timeout(2500)   # the owner's first open also publishes the STS summary
     ok(A.is_hidden('#auth'), 'Hub sign-in reused: no sign-in dialog')
     ok('Saved online' in status(A), 'status shows saved online (%s)' % status(A))
     ok(A.inner_text('#acct').startswith('Toka'), 'sign-out button shown')
@@ -102,7 +111,20 @@ with sync_playwright() as pw:
     # 2. a change goes online
     set_school(A, 'Kinzudi Secondary School')
     ok(ROWS.get('u1') and ROWS['u1']['data'].get('settings', {}).get('school') == 'Kinzudi Secondary School', 'change saved online')
-    ok(ROWS['u1']['rev'] == 1 and any(s['note'] == 'daily' for s in SNAPS), 'first save is rev 1 and a daily copy is kept')
+    ok(ROWS['u1']['rev'] >= 1 and any(s['note'] == 'daily' for s in SNAPS), 'saved online and a daily copy is kept')
+    # 2b. for the owner the Planner publishes its schemes for STS (topics, subtopics, planned weeks)
+    A.wait_for_timeout(1500)
+    ex = ROWS['u1']['data'].get('stsExport')
+    ok(ex and ex['subjects']['Biology']['III'][0]['topic'] and ex['subjects']['Biology']['III'][0]['week'] == 1 and set(ex['subjects']) >= {'Biology', 'Chemistry', 'Mathematics'}, 'owner: schemes published for STS with planned weeks')
+    # 2c. attendance from STS fills registered and present numbers
+    A.goto(BASE + '/planner/#lesson'); A.wait_for_timeout(1500)
+    ok(A.is_visible('#lp-att'), 'owner: Attendance from STS button shown')
+    A.select_option('#lp-form', 'III'); A.dispatch_event('#lp-form', 'change'); A.wait_for_timeout(300)
+    A.fill('#lp-date', '2027-01-11'); A.dispatch_event('#lp-date', 'input'); A.dispatch_event('#lp-date', 'change'); A.wait_for_timeout(1500)
+    vals = [A.input_value('#lp-' + k) for k in ('rg', 'rb', 'pg', 'pb')]
+    ok(vals == ['3', '2', '2', '1'], 'attendance from STS: registered 3 girls 2 boys, present 2 girls 1 boy (%s)' % vals)
+    ok('Form 3A' in A.inner_text('#lp-attmsg'), 'says which class it used (%s)' % A.inner_text('#lp-attmsg'))
+    A.goto(BASE + '/planner/#setup'); A.wait_for_timeout(1500)
     # 3. a second device (laptop) signs in with email and password and sees the same work
     B = device(); open_app(B)
     ok(B.is_visible('#auth'), 'no session: sign-in dialog shown')
@@ -111,8 +133,8 @@ with sync_playwright() as pw:
     B.fill('#a-pass', 'mwalimu2026'); B.click('#a-go'); B.wait_for_timeout(1800)
     ok(B.is_hidden('#auth') and B.input_value('#s-school') == 'Kinzudi Secondary School', 'laptop shows the work from the phone')
     # 4. both devices change the work: the later one is kept, the earlier device's version goes to Online history
-    set_school(B, 'Kinzudi Sec (laptop)')
-    ok(ROWS['u1']['rev'] == 2, 'laptop change saved as rev 2')
+    rev0 = ROWS['u1']['rev']; set_school(B, 'Kinzudi Sec (laptop)')
+    ok(ROWS['u1']['rev'] == rev0 + 1, 'laptop change saved as the next revision')
     A.evaluate("() => { const s = JSON.parse(localStorage.getItem('tp:settings')); s.teacher = 'Mwl Lyebu (phone, offline)'; localStorage.setItem('tp:settings', JSON.stringify(s)); const m = JSON.parse(localStorage.getItem('tp-sync')); m.dirty = true; localStorage.setItem('tp-sync', JSON.stringify(m)); }")
     A.reload(); A.wait_for_timeout(1800)                       # the phone opens the planner again, back online
     ok(A.input_value('#s-school') == 'Kinzudi Sec (laptop)', 'phone takes the newer online work')
@@ -128,6 +150,8 @@ with sync_playwright() as pw:
     ok(dl.value.suggested_filename.startswith('Teaching Planner backup'), 'backup file downloaded before the first upload')
     C.wait_for_timeout(1500)
     ok(ROWS.get('u2', {}).get('data', {}).get('settings', {}).get('school') == 'Old device school', "device's existing work uploaded")
+    C.wait_for_timeout(1500); C.goto(BASE + '/planner/#lesson'); C.wait_for_timeout(1500)
+    ok('stsExport' not in ROWS['u2']['data'] and not C.is_visible('#lp-att'), 'an approved teacher who is not the owner: no STS link')
     # 6. a teacher without the owner's approval: no device-only option, no syllabus, a message to contact Innovista Prime
     USERS['u3'] = {'email': 'mgeni@shule.test', 'pw': 'mgeni2026'}
     D = device(path='own'); open_app(D, 'own')

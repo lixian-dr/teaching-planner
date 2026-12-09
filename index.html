@@ -15,6 +15,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f8f6,#0e1512);--paper:light-dark(#ffffff,#16201c);--ink:light-dark(#16211c,#e4ece7);--mute:light-dark(#5b6b63,#9fb1a7);--line:light-dark(#d9e2dc,#2a3a33);--g:#0d4a37;--g2:light-dark(#e3efe8,#1d3329);--y:#f2b705;--y2:light-dark(#fff4cf,#3a3115);--red:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -157,6 +158,10 @@ section[hidden]{display:none}
       <div><label for="lp-rb">Registered boys</label><input id="lp-rb" type="number" min="0"></div>
       <div><label for="lp-pg">Present girls</label><input id="lp-pg" type="number" min="0"></div>
       <div><label for="lp-pb">Present boys</label><input id="lp-pb" type="number" min="0"></div>
+    </div>
+    <div class="row" id="lp-attw" hidden style="margin-top:8px">
+      <button class="btn sm" id="lp-att" type="button">Mahudhurio kutoka STS (Attendance from STS)</button>
+      <span class="busy" id="lp-attmsg"></span>
     </div>
     <div class="row" style="margin-top:14px">
       <button class="btn acc" id="lp-draft">Draft the four stages with Claude</button>
@@ -417,10 +422,38 @@ async function cloudStart() {
 }
 /* Only the system owner and teachers the owner approved may use the Planner. The database decides; the answer is
    remembered on this device so the Planner still opens offline for someone who was allowed. */
+let PLANNER_OWNER = false;
+/* Registered and present numbers for this lesson, taken from the owner's Subject Teacher System (sts_data, his own row).
+   The class is the STS lesson pulled from this plan, else the class of this form that has attendance on that date. */
+async function attendanceFromSts(auto) {
+  const msg = $("#lp-attmsg"), say = t => { msg.textContent = t; };
+  const date = $("#lp-date").value || cur.date;
+  if (!date) { if (!auto) say("Weka tarehe ya somo kwanza. (Set the lesson date first.)"); return; }
+  if (!auto) say("Inachukua… (Fetching…)");
+  let r; try { r = await sb.from("sts_data").select("classes:data->classes,students:data->students,attendance:data->attendance,lessons:data->lessons").eq("user_id", store.uid).maybeSingle(); } catch (e) { r = { error: e }; }
+  if (r.error || !r.data) { if (!auto) say(r.error ? "Hakuna mtandao. (No internet.)" : "STS haina data mtandaoni bado. (No STS data online yet.)"); return; }
+  const classes = r.data.classes || [], students = r.data.students || [], att = r.data.attendance || [], stl = r.data.lessons || [];
+  const formNum = { I: 1, II: 2, III: 3, IV: 4 }[cur.form], has = c => att.some(a => a.classId === c.id && a.date === date);
+  const linked = stl.find(l => l.planId === cur.id && l.date === date);
+  let cls = linked ? classes.find(c => c.id === linked.classId) : null;
+  if (!cls) {
+    const dow = new Date(date + "T12:00:00").getDay(), ofForm = classes.filter(c => Number(c.form) === formNum);
+    cls = ofForm.find(c => (c.days || []).includes(dow) && has(c)) || ofForm.find(has) || (ofForm.length === 1 ? ofForm[0] : null);
+  }
+  if (!cls) { if (!auto) say(`Hakuna darasa la Form ${cur.form} lenye mahudhurio ya tarehe hii kwenye STS. (No Form ${cur.form} class with attendance on this date in STS.)`); return; }
+  const st = students.filter(x => x.classId === cls.id), girls = x => x.gender === "F";
+  cur.rg = st.filter(girls).length; cur.rb = st.length - cur.rg;
+  const sessions = att.filter(a => a.classId === cls.id && a.date === date).sort((a, b) => Object.keys(b.marks || {}).length - Object.keys(a.marks || {}).length);
+  if (!sessions.length) { fillLesson(); say(`${cls.name}: idadi ya waliosajiliwa imewekwa; mahudhurio ya tarehe hii hayajachukuliwa kwenye STS bado. (Registered numbers filled; attendance for this date is not in STS yet.)`); return; }
+  const marks = sessions[0].marks || {}, present = st.filter(x => marks[x.id] === "P" || marks[x.id] === "L");
+  cur.pg = present.filter(girls).length; cur.pb = present.length - cur.pg;
+  fillLesson();
+  say(`${cls.name}, ${date}: waliopo ${present.length} kati ya ${st.length} (present ${present.length} of ${st.length}) — wasichana ${cur.pg}/${cur.rg}, wavulana ${cur.pb}/${cur.rb}.`);
+}
 async function plannerAllowed(uid) {
   try {
     const r = await sb.rpc("planner_my_access"); if (r.error) throw r.error;
-    const ok = !!(r.data && r.data.allowed);
+    const ok = !!(r.data && r.data.allowed); PLANNER_OWNER = !!(r.data && r.data.owner);
     try { localStorage.setItem("tp-access", JSON.stringify({ uid, ok })); if (!ok) localStorage.removeItem("tp-syllabus"); } catch (e) {}
     return ok;
   } catch (e) {
@@ -481,8 +514,44 @@ function ctxFor(f) {
     terms: ["I", "II"].map(n => ({ name: n, cal: termCal(n), rows: rowsOf(f).filter(r => r.term === n) })),
     references: [SD().syllabusApa, F.apa].filter(Boolean), bookApa: F.apa, syllabusApa: SD().syllabusApa };
 }
-const saveScheme = f => store.put(skey(f), { rows: sch()[f] });
-const saveSettings = () => store.put("settings", settings);
+const saveScheme = f => { store.put(skey(f), { rows: sch()[f] }); refreshStsExport(); };
+const saveSettings = () => { store.put("settings", settings); refreshStsExport(); };
+
+/* ---------- for the Subject Teacher System (the system owner's own account only) ----------
+   STS's "Pull from Planner" reads this: for every subject and form, the scheme's topics and subtopics in order,
+   with the term week the Planner places each one in (Core.place, the same rules as the PDF). Kept as "stsExport". */
+function stsExport() {
+  if (!DATA) return null;
+  const out = { v: 1, terms: settings.terms, year: settings.year, school: settings.school, teacher: settings.teacher, subjects: {} };
+  for (const subj of Object.keys(DATA.subjects)) {
+    const S = DATA.subjects[subj], forms = {};
+    for (const f of FORMS) {
+      const F = S.forms[f]; if (!F) continue;
+      const rows = (schemes[subj] && schemes[subj][f]) || F.rows.map((r, i) => ({ ...r, id: subj.slice(0, 3) + f + "-" + i }));
+      const list = [];
+      ["I", "II"].forEach(n => {
+        const { weeks } = Core.termWeeks(settings.terms[n]), tr = rows.filter(r => r.term === n);
+        const { items } = Core.place(tr, weeks, F.ppw);
+        items.forEach(({ r, ws }) => {
+          const topic = r.topic || r.mla || "", sub = r.sub || r.act || "", week = ws.length ? ws[0].n : null, last = list[list.length - 1];
+          if (last && last.term === n && last.topic === topic) { if (sub && !last.subs.includes(sub)) last.subs.push(sub); last.ids.push(r.id); }
+          else list.push({ term: n, topic, subs: sub ? [sub] : [], week, ids: [r.id] });
+        });
+      });
+      forms[f] = list;
+    }
+    out.subjects[subj] = forms;
+  }
+  return out;
+}
+function refreshStsExport() {
+  if (!PLANNER_OWNER || !DATA) return;
+  clearTimeout(refreshStsExport.t);
+  refreshStsExport.t = setTimeout(() => {
+    const x = stsExport(); if (!x) return;
+    if (JSON.stringify(store.local("stsExport")) !== JSON.stringify(x)) store.put("stsExport", x);
+  }, 800);
+}
 
 /* ---------- PDF ---------- */
 function makePdf(doc, filename) {
@@ -800,6 +869,12 @@ route();
   settings.subject = DATA.subjects[cur0] ? cur0 : "Biology";
   $("#subj").innerHTML = Object.keys(DATA.subjects).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(""); $("#subj").value = settings.subject;
   lessons = await store.listLessons();
+  refreshStsExport();
+  if (PLANNER_OWNER) {
+    $("#lp-attw").hidden = false;
+    $("#lp-att").addEventListener("click", () => attendanceFromSts(false));
+    $("#lp-date").addEventListener("change", () => { if (!cur.pb && !cur.pg) attendanceFromSts(true); });
+  }
   if (!store.uid) showState("local");
   rowOptions(); applyRow(true); route();
 })();
