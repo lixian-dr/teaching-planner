@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📘</text></svg>"><title>Biology Teaching Planner</title>
+<title>Teaching Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -40,14 +40,26 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bott
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
 .tabs a{color:#e6f1eb;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px}
 .tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.subj{width:auto;min-height:44px;margin-right:6px;background:#fff;color:#16211c;border:0;font-weight:700;align-self:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .status{font-size:13px;color:#cfe3d8;margin-left:auto;align-self:center;padding:0 4px}
+.acct{margin-left:6px;background:none;border:1px solid #5f8f7a;border-radius:8px;min-height:36px;padding:0 10px;color:#fff;cursor:pointer}
+.auth[hidden],.acard [hidden]{display:none!important}
+.auth{position:fixed;inset:0;z-index:50;background:rgba(6,30,22,.72);display:grid;place-items:center;padding:16px;overflow:auto}
+.acard{background:var(--paper);color:var(--ink);border-radius:16px;padding:24px;width:min(420px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.acard h2{font-size:22px;margin-bottom:6px}.acard p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.acard .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.acard .row2 .btn{flex:1}
+.acard .lnk{background:none;border:0;color:var(--g2,#1b6b52);text-decoration:underline;cursor:pointer;min-height:44px;padding:0;font-size:15px}
+.acard .amsg{margin-top:10px;font-size:15px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--y) 25%,transparent)}
+.acard .amsg.err{background:#fdecea;color:#a32a1d}
+.acard .fld{margin-top:10px}
 </style>
 <header class="top"><div class="wrap">
-  <h1>Biology Teaching Planner</h1>
+  <h1>Teaching Planner</h1>
   <p id="sub">Schemes of work, IDDR lesson plans and subject log books for the 2023 curriculum, issued as PDF.</p>
   <nav class="tabs" aria-label="Sections">
-    <a href="#setup">Setup</a><a href="#scheme">Scheme of work</a><a href="#lesson">Lesson plan</a><a href="#logbook">Log book</a>
-    <span class="status" id="status">Loading…</span>
+    <label for="subj" class="sr">Subject</label><select id="subj" class="subj" aria-label="Subject"></select><a href="#setup">Setup</a><a href="#scheme">Scheme of work</a><a href="#lesson">Lesson plan</a><a href="#logbook">Log book</a>
+    <span class="status" id="status">Loading…</span><button type="button" class="status acct" id="acct" hidden></button>
   </nav>
 </div></header>
 
@@ -76,20 +88,10 @@ section[hidden]{display:none}
     <div class="grid">
       <div><label for="s-school">Name of school</label><input id="s-school"></div>
       <div><label for="s-teacher">Teacher's name</label><input id="s-teacher"></div>
-      <div><label for="s-subject">Subject</label><input id="s-subject"></div>
       <div><label for="s-year">Year</label><input id="s-year" type="number" min="2024" max="2040"></div>
     </div>
   </div>
   <div id="terms"></div>
-  <div class="card">
-    <h2 class="h2">Backup and restore</h2>
-    <p class="note" style="margin-top:0">Your work is saved in this browser on this device. Download a backup file now and then, and use it to move your work to another phone or computer.</p>
-    <div class="row" style="margin-top:10px">
-      <button class="btn" id="bk-save">Download backup</button>
-      <label class="btn" for="bk-file" style="margin:0;cursor:pointer">Restore from backup</label>
-      <input type="file" id="bk-file" accept=".json,application/json" hidden>
-    </div>
-  </div>
   <p class="note">Each box shows the term week number, then the month and week of the month (1–4) used in the scheme and log book. Dates are pre-filled from Waraka wa Elimu Na. 04 wa 2026 (Forms I–IV, 2027). Change them for a new year; every scheme, log book and lesson date follows.</p>
 </section>
 
@@ -122,7 +124,7 @@ section[hidden]{display:none}
       <button class="btn" id="sc-reset">Reset to syllabus default</button>
     </div>
     <div class="meters" id="sc-meters"></div>
-    <p class="note">Edit any cell; weeks and months recalculate from the calendar. Main competence, specific competence, main activity and resources come from the 2023 syllabus.</p>
+    <p class="note">Edit any cell; weeks and months recalculate from the calendar. Remarks start blank: add them after you have taught each activity. Main competence, specific competence, main activity and resources come from the 2023 syllabus.</p>
   </div>
   <div class="card scroll" style="padding:8px 12px"><table class="tbl sch" id="sc-table"></table></div>
 </section>
@@ -151,10 +153,10 @@ section[hidden]{display:none}
       <div><label for="lp-dur">Length</label><select id="lp-dur"><option value="40">40 minutes (single)</option><option value="80" selected>80 minutes (double)</option></select></div>
     </div>
     <div class="grid" style="margin-top:12px">
-      <div><label for="lp-rb">Registered boys</label><input id="lp-rb" type="number" min="0"></div>
       <div><label for="lp-rg">Registered girls</label><input id="lp-rg" type="number" min="0"></div>
-      <div><label for="lp-pb">Present boys</label><input id="lp-pb" type="number" min="0"></div>
+      <div><label for="lp-rb">Registered boys</label><input id="lp-rb" type="number" min="0"></div>
       <div><label for="lp-pg">Present girls</label><input id="lp-pg" type="number" min="0"></div>
+      <div><label for="lp-pb">Present boys</label><input id="lp-pb" type="number" min="0"></div>
     </div>
     <div class="row" style="margin-top:14px">
       <button class="btn acc" id="lp-draft">Draft the four stages with Claude</button>
@@ -186,7 +188,7 @@ section[hidden]{display:none}
       <div style="flex:0 1 200px"><label for="lb-form">Form</label><select id="lb-form"></select></div>
       <button class="btn pri" id="lb-pdf">Download log book PDF</button>
     </div>
-    <p class="note" style="margin-top:10px">Built from the scheme of work: one row per textbook sub-topic. Dates, signatures and comments stay blank for filling by hand.</p>
+    <p class="note" style="margin-top:10px">Built from the scheme of work: one row per specific learning activity, with its main and specific competence. Dates, signatures and comments stay blank for filling by hand.</p>
   </div>
   <div class="card scroll" style="padding:8px 12px"><table class="tbl" id="lb-table"></table></div>
 </section>
@@ -196,8 +198,25 @@ section[hidden]{display:none}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;max-width:min(560px,92vw);opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1;pointer-events:auto}#toast a{color:var(--y)}
 </style>
+<div id="auth" class="auth" hidden>
+  <form class="acard" id="aform" novalidate>
+    <h2 id="a-title">Ingia (Sign in)</h2>
+    <p id="a-lead">Kazi yako inahifadhiwa mtandaoni, hivyo inaonekana kwenye simu na kompyuta. Tumia barua pepe na nenosiri la STS, Matokeo au Maabara. (Your work is saved online, so it shows on phone and computer. Use the same email and password as STS, Results or Lab Ledgers.)</p>
+    <div class="fld" id="a-namew" hidden><label for="a-name">Jina kamili (Full name)</label><input id="a-name" autocomplete="name"></div>
+    <div class="fld" id="a-emailw"><label for="a-email">Barua pepe (Email)</label><input id="a-email" type="email" inputmode="email" autocomplete="email"></div>
+    <div class="fld" id="a-passw"><label for="a-pass">Nenosiri (Password)</label><input id="a-pass" type="password" autocomplete="current-password"></div>
+    <div class="row2"><button class="btn pri" id="a-go">Ingia (Sign in)</button></div>
+    <div class="row2">
+      <button type="button" class="lnk" id="a-switch">Fungua akaunti mpya (Create an account)</button>
+      <button type="button" class="lnk" id="a-forgot">Umesahau nenosiri? (Forgot password?)</button>
+    </div>
+    <button type="button" class="lnk" id="a-local">Tumia kwenye kifaa hiki tu, bila akaunti (Use on this device only)</button>
+    <div class="amsg" id="a-msg" hidden role="status"></div>
+  </form>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="core.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js"></script>
@@ -211,7 +230,7 @@ const SPLIT = { 40: [5, 18, 10, 7], 80: [10, 35, 20, 15] };
 const DEF = {
   school: "Kinzudi Secondary School", teacher: "Reuben Maige Lyebu", subject: "Biology", year: 2027,
   terms: {
-    I: { name: "I", open: "2027-01-11", bclose: "2027-03-25", bopen: "2027-04-05", close: "2027-06-08", tests: [10], exams: 2 },
+    I: { name: "I", open: "2027-01-11", bclose: "2027-03-25", bopen: "2027-04-05", close: "2027-06-08", tests: [11], exams: 2 },
     II: { name: "II", open: "2027-07-12", bclose: "2027-09-10", bopen: "2027-09-20", close: "2027-12-03", tests: [9], exams: 2 },
   },
 };
@@ -220,39 +239,178 @@ let sample = null, downloads = null;
 
 function toast(msg, html) { const t = $("#toast"); if (html) t.innerHTML = msg; else t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 4200); }
 
-/* ---------- storage: Claude db per person, localStorage fallback ---------- */
+/* ---------- storage: this device first, then your online account ----------
+   Everything is kept on the device under "tp:" keys (works offline), and copied to your online account
+   (Supabase table tp_data, one row per teacher, only you can read it). Every save sends "rev": the server
+   accepts only rev = old rev + 1, so an old copy can never overwrite newer work. If two devices both changed
+   the work, this device's version is kept in Online history (tp_snapshots) before the newer copy is taken.
+   On innovista-shule.vercel.app the planner is served at /planner/ and shares the Hub's one sign-in. */
+const CLOUD = { url: "https://fdfezzqqzdqoxbkweffo.supabase.co", key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkZmV6enFxemRxb3hia3dlZmZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNTU2MTcsImV4cCI6MjExMTgzMTYxN30.VippVTQv1sUvDT36VPgmgA87w7srEnhac519sxdwPyY" };
+const ONHUB = /^\/planner(\/|$)/.test(location.pathname), META_KEY = "tp-sync";
+const sb = window.supabase ? window.supabase.createClient(CLOUD.url, CLOUD.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
+const device = () => { const u = navigator.userAgent || ""; return /Android/.test(u) ? "Android" : /iPhone|iPad/.test(u) ? "iPhone/iPad" : /Windows/.test(u) ? "Windows" : /Mac/.test(u) ? "Mac" : "Browser"; };
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const store = {
-  db: null, uid: null, chains: {}, timers: {},
+  uid: null, email: "", meta: {}, timer: null, running: null, state: "local",
   local(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem("tp:" + k)); localStorage.setItem("tp:" + k, JSON.stringify(v)); } catch (e) { return null; } },
-  ref(k) { return this.db.doc(`data/users/${this.uid}/${k}`); },
-  async get(k) {
-    if (this.db) { try { const s = await this.ref(k).get(); if (s.exists) return s.data(); } catch (e) {} }
-    return this.local(k);
+  all() { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("tp:")) o[k.slice(3)] = JSON.parse(localStorage.getItem(k)); } } catch (e) {} return o; },
+  clearLocal() { try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("tp:")) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); } catch (e) {} },
+  setAll(o) { this.clearLocal(); Object.entries(o || {}).forEach(([k, v]) => this.local(k, v)); },
+  loadMeta() { try { this.meta = JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { this.meta = {}; } },
+  saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(this.meta)); } catch (e) {} },
+  async get(k) { return this.local(k); },
+  put(k, v) { this.local(k, v); this.changed(); },
+  async listLessons() { return this.local("lessons") || []; },
+  async saveLesson(L) { const all = (this.local("lessons") || []).filter(x => x.id !== L.id); all.push(L); this.local("lessons", all); this.changed(); },
+  async deleteLesson(id) { this.local("lessons", (this.local("lessons") || []).filter(x => x.id !== id)); this.changed(); },
+  changed() {
+    if (!this.uid) return;
+    this.meta.dirty = true; this.saveMeta(); showState(navigator.onLine === false ? "offline" : "saving");
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), 1500);
   },
-  put(k, v, now) {
-    this.local(k, v);
-    clearTimeout(this.timers[k]);
-    const go = () => { if (!this.db) return; this.chains[k] = (this.chains[k] || Promise.resolve()).then(() => this.ref(k).set(v)).catch(() => toast("Could not save to your Claude account; kept on this device.")); };
-    if (now) go(); else this.timers[k] = setTimeout(go, 700);
-  },
-  lessonsCol() { return this.db.doc(`data/users/${this.uid}/profile`).collection("lessons"); },
-  async listLessons() {
-    if (this.db) { try { const q = await this.lessonsCol().get(); return q.docs.map(d => d.data()); } catch (e) {} }
-    return this.local("lessons") || [];
-  },
-  async saveLesson(L) {
-    const all = (this.local("lessons") || []).filter(x => x.id !== L.id); all.push(L); this.local("lessons", all);
-    if (this.db) await this.lessonsCol().doc(L.id).set(L);
-  },
-  async deleteLesson(id) {
-    this.local("lessons", (this.local("lessons") || []).filter(x => x.id !== id));
-    if (this.db) await this.lessonsCol().doc(id).delete();
+  /* one round with the server; returns true when newer work was taken from the server */
+  sync() {
+    if (!sb || !this.uid) return Promise.resolve(false);
+    if (this.running) return this.running.then(() => this.sync());
+    this.running = (async () => {
+      let pulled = false;
+      try {
+        const r = await sb.from("tp_data").select("rev").eq("user_id", this.uid); if (r.error) throw r.error;
+        const row = r.data[0], hasWork = Object.keys(this.all()).length > 0;
+        if (!row) {
+          if (hasWork) {
+            if (!this.meta.backedUp) { downloadBackup("before first upload"); this.meta.backedUp = true; this.saveMeta(); }
+            const ins = await sb.from("tp_data").insert({ user_id: this.uid, data: this.all(), device: device() }).select("rev").single(); if (ins.error) throw ins.error;
+            this.meta.rev = ins.data.rev;
+          } else this.meta.rev = 0;
+          this.meta.dirty = false;
+        } else if (row.rev === this.meta.rev) {
+          if (this.meta.dirty) {
+            const up = await sb.from("tp_data").update({ data: this.all(), rev: row.rev + 1, device: device() }).eq("user_id", this.uid).eq("rev", row.rev).select("rev"); if (up.error) throw up.error;
+            if (!up.data.length) { this.running = null; return this.sync(); }     // another device saved in between: go round again
+            this.meta.rev = row.rev + 1; this.meta.dirty = false;
+          }
+        } else {                                                                  // the online copy is newer (another device)
+          if (this.meta.dirty && hasWork) { const k = await sb.from("tp_snapshots").insert({ user_id: this.uid, data: this.all(), note: "kept from " + device() + " (two devices changed the work)" }); if (k.error) throw k.error; }
+          const full = await sb.from("tp_data").select("data,rev").eq("user_id", this.uid).single(); if (full.error) throw full.error;
+          this.setAll(full.data.data); this.meta.rev = full.data.rev; this.meta.dirty = false; pulled = true;
+        }
+        if (this.meta.rev > 0 && this.meta.snapDay !== today()) {
+          const d = await sb.from("tp_snapshots").insert({ user_id: this.uid, data: this.all(), note: "daily" }); if (!d.error) this.meta.snapDay = today();
+        }
+        this.meta.uid = this.uid; this.saveMeta(); showState("ok");
+      } catch (e) {
+        showState(navigator.onLine === false || /fetch|network/i.test(String(e && e.message)) ? "offline" : "error", e && e.message);
+      }
+      return pulled;
+    })().finally(() => { this.running = null; });
+    return this.running;
   },
 };
+function downloadBackup(why) {
+  try {
+    const blob = new Blob([JSON.stringify({ app: "teaching-planner", saved: new Date().toISOString(), why, data: store.all() }, null, 1)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Teaching Planner backup " + today() + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) {}
+}
+const STATE_TXT = { local: "Imehifadhiwa kwenye kifaa hiki (Saved on this device)", ok: "Imehifadhiwa mtandaoni (Saved online)", saving: "Inahifadhi… (Saving…)",
+  offline: "Hakuna mtandao — imehifadhiwa kwenye kifaa (Offline — saved on this device)", error: "Haijahifadhiwa mtandaoni bado (Not saved online yet)" };
+function showState(st, why) { store.state = st; const el = $("#status"); if (el) { el.textContent = STATE_TXT[st]; el.title = why || ""; } }
+
+/* ---------- sign-in ---------- */
+let aMode = "in";
+function authMsg(t, err) { const m = $("#a-msg"); m.hidden = !t; m.textContent = t || ""; m.classList.toggle("err", !!err); }
+function authView(m) {
+  aMode = m;
+  $("#a-title").textContent = { in: "Ingia (Sign in)", up: "Fungua akaunti (Create an account)", reset: "Badilisha nenosiri (Reset password)", newpass: "Nenosiri jipya (New password)" }[m];
+  $("#a-go").textContent = { in: "Ingia (Sign in)", up: "Fungua akaunti (Create account)", reset: "Tuma kiungo (Send reset link)", newpass: "Hifadhi (Save)" }[m];
+  $("#a-namew").hidden = m !== "up"; $("#a-emailw").hidden = m === "newpass"; $("#a-passw").hidden = m === "reset";
+  $("#a-pass").autocomplete = m === "in" ? "current-password" : "new-password";
+  $("#a-switch").textContent = m === "in" ? "Fungua akaunti mpya (Create an account)" : "Rudi kuingia (Back to sign in)";
+  $("#a-forgot").hidden = m !== "in"; $("#a-local").hidden = m === "newpass"; authMsg("");
+}
+function friendly(e) {
+  const m = (e && e.message) || String(e);
+  if (/Invalid login/i.test(m)) return "Barua pepe au nenosiri si sahihi (Wrong email or password)";
+  if (/not confirmed/i.test(m)) return "Thibitisha barua pepe yako kwanza (Confirm your email first)";
+  if (/already registered/i.test(m)) return "Barua pepe hii tayari ina akaunti — ingia (This email already has an account — sign in)";
+  if (/fetch|network/i.test(m)) return "Hakuna mtandao. Jaribu tena. (No internet — try again.)";
+  return m;
+}
+/* resolves with the signed-in user, or null when the teacher chooses this device only */
+function signIn(mode) {
+  return new Promise(done => {
+    $("#auth").hidden = false; authView(mode || "in");
+    const finish = u => { $("#auth").hidden = true; done(u); };
+    $("#a-switch").onclick = () => authView(aMode === "in" ? "up" : "in");
+    $("#a-forgot").onclick = () => authView("reset");
+    $("#a-local").onclick = () => { try { localStorage.setItem("tp-local-only", "1"); } catch (e) {} finish(null); };
+    $("#aform").onsubmit = async e => {
+      e.preventDefault(); const go = $("#a-go"); go.disabled = true; authMsg("");
+      const email = $("#a-email").value.trim(), pass = $("#a-pass").value, back = location.origin + location.pathname;
+      try {
+        if (aMode === "in") { const r = await sb.auth.signInWithPassword({ email, password: pass }); if (r.error) throw r.error; return finish(r.data.user); }
+        if (aMode === "newpass" || aMode === "up") { if (pass.length < 6) throw new Error("Nenosiri liwe na herufi 6 au zaidi (Password needs 6 or more characters)"); }
+        if (aMode === "newpass") { const r = await sb.auth.updateUser({ password: pass }); if (r.error) throw r.error; return finish(r.data.user); }
+        if (aMode === "up") {
+          const r = await sb.auth.signUp({ email, password: pass, options: { data: { full_name: $("#a-name").value.trim() }, emailRedirectTo: back } }); if (r.error) throw r.error;
+          if (r.data.session) return finish(r.data.user);
+          authView("in"); authMsg("Akaunti imefunguliwa. Thibitisha kwenye barua pepe yako, kisha ingia. (Account created — confirm from your email, then sign in.)");
+        }
+        if (aMode === "reset") { const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: back }); if (r.error) throw r.error; authView("in"); authMsg("Kama barua pepe hii ina akaunti, kiungo kimetumwa. (If that email has an account, a reset link is on its way.)"); }
+      } catch (err) { authMsg(friendly(err), true); } finally { go.disabled = false; }
+    };
+  });
+}
+async function signOut() {
+  if (store.meta.dirty) await store.sync();
+  if (store.meta.dirty && !confirm("Baadhi ya mabadiliko hayajahifadhiwa mtandaoni bado. Ukitoka sasa yatapotea. Toka hata hivyo? (Some changes are not saved online yet and will be lost. Sign out anyway?)")) return;
+  try { await sb.auth.signOut(); } catch (e) {}
+  store.clearLocal(); try { localStorage.removeItem(META_KEY); } catch (e) {}
+  if (ONHUB) { ["subjectTeacherSystem_session_v1", "srs-session-v1"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = "/"; return; }
+  location.reload();
+}
+/* before the work is loaded: sign in (or this device only), then take or send the online copy */
+async function cloudStart() {
+  store.loadMeta();
+  if (!sb) return showState("local");
+  let user = null, recovering = /type=recovery/.test(location.hash);
+  try { user = (await sb.auth.getSession()).data.session?.user || null; } catch (e) {}
+  if (recovering) user = await signIn("newpass");
+  else if (!user && localStorage.getItem("tp-local-only") !== "1") user = await signIn("in");
+  if (!user) {
+    showState("local"); const b = $("#acct"); b.hidden = false; b.textContent = "Ingia ili kuhifadhi mtandaoni (Sign in to save online)";
+    b.onclick = async () => { try { localStorage.removeItem("tp-local-only"); } catch (e) {} const u = await signIn("in"); if (u) location.reload(); };
+    return;
+  }
+  try { localStorage.removeItem("tp-local-only"); } catch (e) {}
+  store.uid = user.id; store.email = user.email || "";
+  if (store.meta.uid && store.meta.uid !== user.id) {                      // this device holds another teacher's work: keep it aside
+    try { localStorage.setItem("tp-other-account-" + Date.now(), JSON.stringify(store.all())); } catch (e) {}
+    store.clearLocal(); store.meta = {};
+  }
+  const b = $("#acct"); b.hidden = false; b.textContent = "Toka (Sign out)"; b.title = store.email; b.onclick = signOut;
+  await store.sync();
+  addEventListener("online", () => store.sync());
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") store.sync().then(p => { if (p) { toast("Kazi mpya kutoka kifaa kingine imepakiwa. (Newer work from another device loaded.)"); setTimeout(() => location.reload(), 1200); } }); });
+}
+/* lesson drafting outside Claude: the site's own /api/draft, for signed-in teachers */
+async function serverDraft(text) {
+  const tok = sb && (await sb.auth.getSession()).data.session?.access_token;
+  if (!tok) throw Object.assign(new Error("sign in"), { code: "sign_in" });
+  const r = await fetch("api/draft", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ prompt: text }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || "failed"), { code: j.code === "not_configured" ? "not_granted" : j.code || "failed" });
+  return j.result;
+}
 
 /* ---------- derived data ---------- */
-const formData = f => DATA.forms[f];
-const rowsOf = f => schemes[f] || (schemes[f] = formData(f).rows.map((r, i) => ({ ...r, id: f + "-" + i })));
+const SD = () => DATA.subjects[settings.subject] || DATA.subjects.Biology;
+const sch = () => schemes[settings.subject] || (schemes[settings.subject] = {});
+const skey = (f, subj) => (subj || settings.subject) === "Biology" ? "scheme-" + f : `scheme-${subj || settings.subject}-${f}`;
+const formData = f => SD().forms[f];
+const rowsOf = f => sch()[f] || (sch()[f] = formData(f).rows.map((r, i) => ({ ...r, id: settings.subject.slice(0, 3) + f + "-" + i })));
 const termCal = n => settings.terms[n];
 function placement(f) {
   const out = {};
@@ -267,9 +425,9 @@ function ctxFor(f) {
   const F = formData(f);
   return { school: settings.school, teacher: settings.teacher, subject: settings.subject, year: settings.year, form: f, formName: FNAME[f], ppw: F.ppw,
     terms: ["I", "II"].map(n => ({ name: n, cal: termCal(n), rows: rowsOf(f).filter(r => r.term === n) })),
-    references: [DATA.syllabusApa, F.apa].filter(Boolean) };
+    references: [SD().syllabusApa, F.apa].filter(Boolean), bookApa: F.apa, syllabusApa: SD().syllabusApa };
 }
-const saveScheme = f => store.put("scheme-" + f, { rows: schemes[f] });
+const saveScheme = f => store.put(skey(f), { rows: sch()[f] });
 const saveSettings = () => store.put("settings", settings);
 
 /* ---------- PDF ---------- */
@@ -281,14 +439,13 @@ function makePdf(doc, filename) {
       catch (e) { if (e && e.code === "declined") return; if (e && e.code === "rate_limited") { toast("A save is already waiting for your answer."); return; } }
     }
     const url = URL.createObjectURL(blob);
-    try { const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
     toast(`PDF ready: <a href="${url}" target="_blank" rel="noopener">open ${esc(filename)}</a>`, true);
   });
 }
 
 /* ---------- Setup view ---------- */
 function renderSetup() {
-  $("#s-school").value = settings.school; $("#s-teacher").value = settings.teacher; $("#s-subject").value = settings.subject; $("#s-year").value = settings.year;
+  $("#s-school").value = settings.school; $("#s-teacher").value = settings.teacher; $("#s-year").value = settings.year;
   $("#terms").innerHTML = ["I", "II"].map(n => { const t = termCal(n); return `
     <div class="card"><h2 class="h2">Term ${n}</h2>
       <div class="grid">
@@ -314,22 +471,23 @@ function drawStrip(n) {
   const el = $("#strip-" + n);
   el.innerHTML = weeks.map(w => `${w.afterBreak ? '<span class="gap" title="Short break">||</span>' : ""}<span class="wk ${w.kind}" title="Term week ${w.n}: ${esc(Core.fmt(w.first))} (${Core.MONTHS[w.month]} week ${w.wom})">${w.n}<small>${Core.MONTHS[w.month].slice(0, 3)} ${w.wom}</small></span>`).join("");
   const teach = weeks.filter(w => w.kind === "teach").length;
-  $("#sum-" + n).textContent = `${weeks.length} weeks · ${teach} teaching · ${teach * 3} periods (Forms I–II) / ${teach * 4} (Forms III–IV)`;
+  const ppws = [...new Set(FORMS.map(f => formData(f).ppw))];
+  $("#sum-" + n).textContent = `${weeks.length} weeks · ${teach} teaching · ${settings.subject}: ${ppws.map(p => teach * p).join(" / ")} periods`;
 }
-["school", "teacher", "subject", "year"].forEach(k => $("#s-" + k).addEventListener("change", e => { settings[k] = k === "year" ? Number(e.target.value) : e.target.value; saveSettings(); }));
+["school", "teacher", "year"].forEach(k => $("#s-" + k).addEventListener("change", e => { settings[k] = k === "year" ? Number(e.target.value) : e.target.value; saveSettings(); }));
 
 /* ---------- Scheme view ---------- */
 function renderScheme() {
   const f = $("#sc-form").value, P = placement(f), rows = rowsOf(f);
   $("#sc-meters").innerHTML = ["I", "II"].map(n => { const p = P[n], pct = Math.min(100, p.cap ? p.used / p.cap * 100 : 0), over = p.used > p.cap;
     return `<div class="meter">Term ${n}: <b>${p.used}</b> of <b>${p.cap}</b> periods ${over ? `<span style="color:var(--red)">· ${p.used - p.cap} too many</span>` : p.used < p.cap ? `· ${p.cap - p.used} spare` : "· exact"}<div class="bar ${over ? "over" : ""}"><span style="width:${pct}%"></span></div></div>`; }).join("");
-  let h = `<colgroup><col style="width:92px"><col style="width:25%"><col style="width:70px"><col style="width:10%"><col style="width:11%"><col style="width:10%"><col style="width:14%"><col style="width:19%"><col style="width:96px"></colgroup><thead><tr><th>Week</th><th>Specific learning activity</th><th>Periods</th><th>Method</th><th>Assessment tool</th><th>Reference</th><th>Log book topic / sub topic</th><th>Remarks</th><th></th></tr></thead><tbody>`;
+  let h = `<colgroup><col style="width:92px"><col style="width:31%"><col style="width:70px"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:20%"><col style="width:96px"></colgroup><thead><tr><th>Week</th><th>Specific learning activity</th><th>Periods</th><th>Method</th><th>Assessment tool</th><th>Reference (full APA in PDF)</th><th>Remarks</th><th></th></tr></thead><tbody>`;
   ["I", "II"].forEach(n => {
-    h += `<tr class="term"><td colspan="9">Term ${n}</td></tr>`;
+    h += `<tr class="term"><td colspan="8">Term ${n}</td></tr>`;
     let lastKey = "";
     P[n].items.forEach(it => {
       const r = it.r, i = rows.indexOf(r), key = r.mc + r.sc + r.mla;
-      if (key !== lastKey) { h += `<tr class="grp"><td colspan="9"><b>${esc(r.mla)}</b><br>${esc(r.sc)}</td></tr>`; lastKey = key; }
+      if (key !== lastKey) { h += `<tr class="grp"><td colspan="8"><b>${esc(r.mla)}</b><br>${esc(r.sc)}</td></tr>`; lastKey = key; }
       h += `<tr class="${it.over ? "over" : ""}">
         <td class="wkc" data-l="Week" data-wk="${i}">${esc(it.over ? "Over" : `Week ${Core.weekLabel(it.ws)}`)}<br><span class="note">${esc(it.month)}</span></td>
         <td class="wide" data-l="Specific learning activity"><textarea rows="3" data-i="${i}" data-f="act">${esc(r.act)}</textarea></td>
@@ -337,8 +495,7 @@ function renderScheme() {
         <td data-l="Method"><input data-i="${i}" data-f="meth" value="${esc(r.meth)}"></td>
         <td data-l="Assessment tool"><input data-i="${i}" data-f="tool" value="${esc(r.tool)}"></td>
         <td data-l="Reference"><input data-i="${i}" data-f="ref" value="${esc(r.ref)}"></td>
-        <td class="wide" data-l="Log book topic / sub topic"><input data-i="${i}" data-f="topic" value="${esc(r.topic)}" style="margin-bottom:4px"><input data-i="${i}" data-f="sub" value="${esc(r.sub)}"></td>
-        <td class="wide" data-l="Remarks"><textarea rows="3" data-i="${i}" data-f="remark">${esc(r.remark == null ? Core.defaultRemark(r) : r.remark)}</textarea></td>
+        <td class="wide" data-l="Remarks"><textarea rows="3" data-i="${i}" data-f="remark" placeholder="Add after teaching">${esc(r.remark || "")}</textarea></td>
         <td class="wide" data-l=""><div class="acts">
           <button data-a="up" data-i="${i}" aria-label="Move up">↑</button><button data-a="down" data-i="${i}" aria-label="Move down">↓</button>
           <button data-a="dup" data-i="${i}" aria-label="Add a row below">＋</button><button data-a="term" data-i="${i}" aria-label="Move to other term">T${n === "I" ? "II" : "I"}</button>
@@ -375,30 +532,43 @@ $("#sc-table").addEventListener("click", e => {
 $("#sc-form").addEventListener("change", () => { renderScheme(); });
 $("#sc-reset").addEventListener("click", e => {
   const b = e.currentTarget; if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Click again to reset"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Reset to syllabus default"; }, 3000); return; }
-  const f = $("#sc-form").value; delete schemes[f]; rowsOf(f); saveScheme(f); renderScheme(); b.dataset.sure = ""; b.textContent = "Reset to syllabus default"; toast(`Form ${f} scheme reset to the default.`);
+  const f = $("#sc-form").value; delete sch()[f]; rowsOf(f); saveScheme(f); renderScheme(); b.dataset.sure = ""; b.textContent = "Reset to syllabus default"; toast(`Form ${f} scheme reset to the default.`);
 });
-$("#sc-pdf").addEventListener("click", () => { const f = $("#sc-form").value; makePdf(Core.schemeDoc(ctxFor(f)), `${settings.subject} Form ${FNAME[f]} Scheme of Work ${settings.year}.pdf`); });
-$("#sc-lb").addEventListener("click", () => { const f = $("#sc-form").value; makePdf(Core.logbookDoc(ctxFor(f)), `${settings.subject} Form ${FNAME[f]} Subject Log Book ${settings.year}.pdf`); });
+$("#sc-pdf").addEventListener("click", async () => {
+  const f = $("#sc-form").value, b = $("#sc-pdf");
+  if (!window.pdfMake) { toast("The PDF tool is still loading. Try again in a moment."); return; }
+  b.disabled = true; b.textContent = "Preparing PDF…";
+  try {
+    const layout = doc => new Promise(r => pdfMake.createPdf(doc).getBuffer(() => r()));
+    makePdf(await Core.schemeDocStable(ctxFor(f), layout), `${settings.subject} Form ${FNAME[f]} Scheme of Work ${settings.year}.pdf`);
+  } finally { b.disabled = false; b.textContent = "Download scheme PDF"; }
+});
+$("#sc-lb").addEventListener("click", e => logbookPdf($("#sc-form").value, e.currentTarget));
 
 /* ---------- Log book view ---------- */
 function renderLogbook() {
   const f = $("#lb-form").value, P = placement(f);
-  let h = `<thead><tr><th>S/n</th><th>Month</th><th>Week</th><th>Topic</th><th>Sub topic</th><th>Competences covered</th></tr></thead><tbody>`, sn = 0;
+  let h = `<thead><tr><th>S/n</th><th>Month</th><th>Week</th><th>Main competence</th><th>Specific competence</th><th>Specific learning activity</th></tr></thead><tbody>`, sn = 0;
   ["I", "II"].forEach(n => {
     h += `<tr class="term"><td colspan="6">Term ${n}</td></tr>`;
-    const groups = [];
-    P[n].items.forEach(it => { const g = groups[groups.length - 1], t = it.r.topic, s = it.r.sub || it.r.act;
-      if (g && g.t === t && g.s === s) { g.ws.push(...it.ws); g.sc.add(it.r.sc); } else groups.push({ t, s, ws: [...it.ws], sc: new Set([it.r.sc]) }); });
-    groups.forEach(g => { sn++; h += `<tr><td data-l="S/n">${sn}</td><td data-l="Month">${esc(Core.monthLabel(g.ws) || "—")}</td><td data-l="Week">${esc(Core.weekLabel(g.ws))}</td><td data-l="Topic">${esc(g.t)}</td><td data-l="Sub topic">${esc(g.s)}</td><td class="wide" data-l="Competences">${esc([...g.sc].join("; "))}</td></tr>`; });
+    P[n].items.forEach(it => { sn++; h += `<tr><td data-l="S/n">${sn}</td><td data-l="Month">${esc(it.over ? "—" : it.month)}</td><td data-l="Week">${esc(it.over ? "—" : Core.weekLabel(it.ws))}</td><td data-l="Main competence">${esc(it.r.mc)}</td><td data-l="Specific competence">${esc(it.r.sc)}</td><td class="wide" data-l="Specific learning activity">${esc(it.r.act)}</td></tr>`; });
   });
   $("#lb-table").innerHTML = h + "</tbody>";
 }
 $("#lb-form").addEventListener("change", renderLogbook);
-$("#lb-pdf").addEventListener("click", () => { const f = $("#lb-form").value; makePdf(Core.logbookDoc(ctxFor(f)), `${settings.subject} Form ${FNAME[f]} Subject Log Book ${settings.year}.pdf`); });
+async function logbookPdf(f, b) {
+  if (!window.pdfMake) { toast("The PDF tool is still loading. Try again in a moment."); return; }
+  const label = b.textContent; b.disabled = true; b.textContent = "Preparing PDF…";
+  try {
+    const layout = doc => new Promise(r => pdfMake.createPdf(doc).getBuffer(() => r()));
+    makePdf(await Core.logbookDocStable(ctxFor(f), layout), `${settings.subject} Form ${FNAME[f]} Subject Log Book ${settings.year}.pdf`);
+  } finally { b.disabled = false; b.textContent = label; }
+}
+$("#lb-pdf").addEventListener("click", e => logbookPdf($("#lb-form").value, e.currentTarget));
 
 /* ---------- Lesson view ---------- */
 function blankLesson() {
-  return { id: "L" + Date.now(), form: $("#lp-form").value || "III", rowId: "", date: "", time: "08:00 – 09:20 a.m.", dur: 80, rb: "", rg: "", pb: "", pg: "",
+  return { id: "L" + Date.now(), subject: settings.subject, form: $("#lp-form").value || "III", rowId: "", date: "", time: "08:00 – 09:20 a.m.", dur: 80, rb: "", rg: "", pb: "", pg: "",
     act: "", resources: "", references: "", remarks: "", stages: STAGES.map((name, k) => ({ name, time: SPLIT[80][k], teaching: [], learning: [], criteria: [] })) };
 }
 function rowOptions() {
@@ -406,15 +576,17 @@ function rowOptions() {
   $("#lp-row").innerHTML = ["I", "II"].map(n => `<optgroup label="Term ${n}">` + P[n].items.map(it => `<option value="${esc(it.r.id)}">${esc(it.month)} wk ${esc(Core.weekLabel(it.ws))} · ${esc(it.r.act.slice(0, 90))}</option>`).join("") + "</optgroup>").join("");
 }
 function findRow(f, id) { const P = placement(f); for (const n of ["I", "II"]) for (const it of P[n].items) if (it.r.id === id) return it; return null; }
-function pagesOf(ref) { const m = String(ref || "").match(/pp?\.\s*[\d–-]+/); return m ? m[0] : ""; }
+function pagesOf(ref) { const m = String(ref || "").match(/pp?\.\s*[\d–,\s-]*\d/); return m ? m[0] : ""; }
 function apaWithPages(f, ref) {
-  const apa = formData(f).apa || DATA.syllabusApa, pg = pagesOf(ref);
+  if (/^MoEST/.test(String(ref || "")) || !formData(f).apa) return SD().syllabusApa;
+  const apa = formData(f).apa, pg = pagesOf(ref);
   if (!pg) return apa;
-  return apa.includes("(Rev. ed.)") ? apa.replace("(Rev. ed.)", `(Rev. ed., ${pg})`) : apa.replace(/\.\s*([^.]*)\.$/, `, ${pg}. $1.`);
+  return apa.includes("(Rev. ed.)") ? apa.replace("(Rev. ed.)", `(Rev. ed., ${pg})`) : apa.replace(/\. (Tanzania Institute of Education\.)$/, ` (${pg}). $1`);
 }
 function lessonRemark() {
   const present = (Number(cur.pb) || 0) + (Number(cur.pg) || 0);
-  return `The specific activity was facilitated and completed as planned. About ___ out of ${present || "___"} students present met the assessment criteria and took an active part in the group work. However, ___ students needed more support to ___. Way forward: I will revise this briefly at the start of the next lesson and give extra practice to those students.`;
+  const a = String(cur.act || "do the activity").trim().replace(/\.$/, ""); const act = a.charAt(0).toLowerCase() + a.slice(1);
+  return `Most of the students (___ out of ${present || "___"}) were able to ${act} because of the appropriate methods and teaching and learning materials used. I will provide more activities for the few who were not able to ${act}.`;
 }
 function applyRow(fromUser) {
   const f = $("#lp-form").value, it = findRow(f, $("#lp-row").value); if (!it) return;
@@ -448,7 +620,7 @@ $("#lp-new").addEventListener("click", () => { const keep = { rb: cur.rb, rg: cu
 function lessonPdfData() {
   const it = findRow(cur.form, cur.rowId); const r = it ? it.r : {};
   const d = cur.date ? Core.parse(cur.date) : null;
-  const dateText = d ? `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getUTCDay()]}, ${Core.fmt(d)}` : "";
+  const dateText = d ? `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}` : "";
   return { teacher: settings.teacher, subject: settings.subject, school: settings.school, class: `Form ${FNAME[cur.form]}`, time: cur.time ? `${cur.time} (${cur.dur} minutes)` : `${cur.dur} minutes`, dateText,
     students: { rb: cur.rb, rg: cur.rg, pb: cur.pb, pg: cur.pg }, mc: r.mc, sc: r.sc, mla: r.mla, act: cur.act, resources: cur.resources, references: cur.references, stages: cur.stages, remarks: cur.remarks };
 }
@@ -461,7 +633,7 @@ $("#lp-save").addEventListener("click", async () => {
   catch (e) { toast("Could not save the lesson to your Claude account."); }
 });
 function renderLessons() {
-  const l = [...lessons].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const l = lessons.filter(x => (x.subject || "Biology") === settings.subject).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   $("#lp-list").innerHTML = l.length ? l.map(x => `<li><span><b>${esc(x.date || "No date")}</b> · Form ${esc(x.form)} · ${esc((x.act || "").slice(0, 100))}</span>
     <button class="btn sm" data-open="${esc(x.id)}">Open</button><button class="btn sm" data-del="${esc(x.id)}">Delete</button></li>`).join("") : `<li class="note">No saved lessons yet. Draft one above and press Save lesson.</li>`;
 }
@@ -475,7 +647,7 @@ $("#lp-list").addEventListener("click", async e => {
 function prompt() {
   const it = findRow(cur.form, cur.rowId); const r = it ? it.r : {};
   const present = (Number(cur.pb) || 0) + (Number(cur.pg) || 0);
-  return `You are helping a Tanzanian secondary school Biology teacher write a lesson plan for the 2023 revised curriculum, using the TIE IDDR framework.
+  return `You are helping a Tanzanian secondary school ${settings.subject} teacher write a lesson plan for the 2023 revised curriculum, using the TIE IDDR framework.
 
 Lesson details
 - Class: Form ${FNAME[cur.form]}; lesson length: ${cur.dur} minutes${present ? `; students present: ${present}` : ""}.
@@ -497,20 +669,19 @@ Rules
 - Stage times are whole minutes that add up to exactly ${cur.dur}. A typical split is ${SPLIT[cur.dur].join(" / ")}.
 - Each stage has 2 to 4 teaching activities and 2 to 3 learning activities, each one short sentence (at most 28 words). Teaching activities start with verbs such as Guide, Organise, Ask, Display, Demonstrate. Learning activities start with verbs such as Discuss, Observe, Record, Present, Answer.
 - Each stage has 1 or 2 assessment criteria written as a completed result in the passive voice, for example "Each type of tropic response is described correctly."
-- Be scientifically accurate for the Tanzanian O-level syllabus. Use plain English suitable for an official school document. No emoji, no markdown.
+- Be accurate for the Tanzanian O-level ${settings.subject} syllabus. Use plain English suitable for an official school document. No emoji, no markdown.
 - Keep everything concise: the whole stage table must fit on one A4 page.
-- Use only teaching and learning resources commonly found in an ordinary Tanzanian public secondary school or its surroundings: chalkboard and chalk, the TIE textbook, manila charts drawn by the teacher, marker pens, real specimens from the school compound, home or local market/butcher, basic laboratory apparatus (test tubes, beakers, heat source, hand lens, the school microscope) and common reagents (iodine, Benedict's solution, lime water, ethanol). Do not use projectors, computers, models, internet or special equipment; a teacher's mobile phone may show a short video only if the method is ICT-based learning. Give the resources as one sentence and make every stage use only these.
-- Write remarks for after the lesson in the TIE style (strength, weakness, way forward) as one short paragraph the teacher can edit, leaving blanks as ___ for numbers of students, e.g. "The specific activity was facilitated and completed. About ___ out of ${present || "___"} students ... However, ___ students ... Way forward: I will ..."
+- Use only teaching and learning resources commonly found in an ordinary Tanzanian public secondary school or its surroundings: chalkboard and chalk, the TIE textbook, manila charts drawn by the teacher, marker pens, mathematical sets, rulers, graph paper, real objects such as bottle tops, coins and beans, real specimens from the school compound, home or local market/butcher, basic laboratory apparatus (test tubes, beakers, heat source, hand lens, the school microscope) and common reagents (iodine, Benedict's solution, lime water, ethanol), and for Geography a globe, atlas, wall maps, topographical map sheets, photographs from the textbook or newspapers, a tape measure and the local environment around the school, and for History a map of Africa, time-line charts, pictures from the textbook, newspaper cuttings and local elders or leaders as resource persons. Do not use projectors, computers, models, internet or special equipment; a teacher's mobile phone may show a short video only if the method is ICT-based learning. Give the resources as one sentence and make every stage use only these.
+- Write remarks for after the lesson in the style of the TIE example, as one or two sentences the teacher can edit, leaving ___ for the number of students, e.g. "Most of the students (___ out of ${present || "___"}) were able to <do the specific activity> because of the appropriate methods and teaching and learning materials used. I will provide more activities on <the activity> for the few who were not able to <do it>."
 
 Return JSON only, with this shape:
 {"resources": "...", "remarks": "...", "stages": [{"name": "Introduction", "time": 10, "teaching": ["..."], "learning": ["..."], "criteria": ["..."]}, {"name": "Competence Development", ...}, {"name": "Design", ...}, {"name": "Realisation", ...}]}`;
 }
 $("#lp-draft").addEventListener("click", async () => {
-  if (!sample) return;
   if (!cur.rowId) { toast("Choose a specific learning activity first."); return; }
   const btn = $("#lp-draft"), busy = $("#lp-busy"); btn.disabled = true; busy.textContent = "Claude is drafting the stages…";
   try {
-    const v = await sample.json(prompt(), { modelTier: "default" });
+    const v = sample ? await sample.json(prompt(), { modelTier: "default" }) : await serverDraft(prompt());
     const st = Array.isArray(v && v.stages) ? v.stages : [];
     if (st.length !== 4) throw new Error("shape");
     const arr = x => (Array.isArray(x) ? x : [x]).map(s => String(s == null ? "" : s).trim()).filter(Boolean);
@@ -521,27 +692,18 @@ $("#lp-draft").addEventListener("click", async () => {
   } catch (e) {
     busy.textContent = "";
     if (e && e.code === "not_granted") { btn.hidden = true; toast("Drafting with Claude isn't available here. You can type the stages yourself."); }
-    else if (e && e.code === "not_configured") toast("Drafting is not switched on for this site yet. You can type the stages yourself.");
+    else if (e && e.code === "sign_in") toast("Ingia kwanza ili kutumia Claude kuandaa hatua. (Sign in first to draft with Claude.)");
     else if (e && e.code === "rate_limited") toast("Too many drafts in a short time. Wait a minute and try again.");
     else toast("The draft didn't come back in the right shape. Please try again.");
   } finally { btn.disabled = false; }
 });
 
-/* ---------- backup ---------- */
-$("#bk-save").addEventListener("click", () => {
-  const out = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("tp:")) out[k] = localStorage.getItem(k); }
-  const blob = new Blob([JSON.stringify({ app: "teaching-planner", saved: new Date().toISOString(), data: out })], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Teaching Planner backup " + new Date().toISOString().slice(0, 10) + ".json"; document.body.appendChild(a); a.click(); a.remove();
-  toast("Backup downloaded.");
-});
-$("#bk-file").addEventListener("change", async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try {
-    const j = JSON.parse(await f.text()); if (!j || j.app !== "teaching-planner" || !j.data) throw 0;
-    Object.entries(j.data).forEach(([k, v]) => { if (k.startsWith("tp:")) localStorage.setItem(k, v); });
-    toast("Backup restored. Reloading…"); setTimeout(() => location.reload(), 900);
-  } catch (err) { toast("That file is not a Teaching Planner backup."); }
-  e.target.value = "";
+/* ---------- subject switch ---------- */
+$("#subj").addEventListener("change", e => {
+  settings.subject = e.target.value; saveSettings();
+  const keep = cur ? { rb: cur.rb, rg: cur.rg, pb: cur.pb, pg: cur.pg } : {};
+  cur = { ...blankLesson(), ...keep, remarks: "" }; rowOptions(); applyRow(true); route();
+  toast(`Now working on ${settings.subject}.`);
 });
 
 /* ---------- routing ---------- */
@@ -561,31 +723,26 @@ route();
 (async () => {
   try { DATA = await (await fetch("data.json")).json(); } catch (e) { $("#status").textContent = "Could not load the syllabus data."; return; }
   cur = blankLesson();
-  sample = {
-    async json(text) {
-      const r = await fetch("/api/draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: text }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) { const e = new Error(j.error || "failed"); e.code = j.code || "failed"; e.msg = j.error; throw e; }
-      return j.result;
-    },
-  };
   const cl = window.claude;
-  if (cl && cl.use) {
-    const [db, user, smp, dl] = await Promise.all(["db", "user", "sample", "downloads"].map(n => cl.use(n).catch(() => null)));
-    sample = smp; downloads = dl;
-    if (db && user) { try { const id = await user.id(); if (id) { store.db = db; store.uid = id; } } catch (e) {} }
-  }
-  if (!sample) $("#lp-draft").hidden = true;
-  const s = await store.get("settings"); if (s && s.terms) settings = s;
-  for (const f of FORMS) {
-    const d = await store.get("scheme-" + f);
+  if (cl && cl.use) { const [smp, dl] = await Promise.all(["sample", "downloads"].map(n => cl.use(n).catch(() => null))); sample = smp; downloads = dl; }
+  await cloudStart();
+  const s = await store.get("settings"); if (s && s.terms) settings = JSON.parse(JSON.stringify(s)); // db snapshots are frozen: copy before editing
+  // earlier default put the Term I test in week 10, one week before the break; move it to the week just before the break
+  const t1 = settings.terms.I; if (t1 && t1.bclose === "2027-03-25" && JSON.stringify(t1.tests) === "[10]") { t1.tests = [11]; saveSettings(); }
+  const cur0 = settings.subject;
+  for (const subj of Object.keys(DATA.subjects)) for (const f of FORMS) {
+    settings.subject = subj;
+    const d = await store.get(skey(f, subj));
     if (d && Array.isArray(d.rows)) {
-      const res = new Map(formData(f).rows.map(r => [r.mla, r.res]));
-      schemes[f] = d.rows.map(r => ({ ...r, res: res.get(r.mla) || r.res }));
+      const res = new Map(formData(f).rows.map(r => [r.mla, r.res])), refs = new Map(formData(f).rows.map(r => [r.act, r.ref]));
+      sch()[f] = d.rows.map(r => { const x = { ...r, res: res.get(r.mla) || r.res };
+        if (x.ref === "MoEST (2023)" && refs.get(x.act) && refs.get(x.act) !== x.ref) x.ref = refs.get(x.act); if (x.remark === Core.defaultRemark(x)) delete x.remark; return x; });
     }
   }
+  settings.subject = DATA.subjects[cur0] ? cur0 : "Biology";
+  $("#subj").innerHTML = Object.keys(DATA.subjects).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(""); $("#subj").value = settings.subject;
   lessons = await store.listLessons();
-  $("#status").textContent = store.db ? "Saved to your Claude account" : "Saved on this device";
+  if (!store.uid) showState("local");
   rowOptions(); applyRow(true); route();
 })();
 }

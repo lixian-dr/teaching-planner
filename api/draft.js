@@ -4,6 +4,15 @@
 
 const ANTHROPIC_MODEL = process.env.DRAFT_MODEL || "claude-sonnet-5-5";
 const GATEWAY_MODEL = process.env.GATEWAY_MODEL || "anthropic/claude-sonnet-5.5";
+// Only signed-in teachers (accounts in the shared Innovista Prime Supabase project) can draft,
+// so nobody else can run up the AI bill through this address.
+const SB_URL = "https://fdfezzqqzdqoxbkweffo.supabase.co";
+const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkZmV6enFxemRxb3hia3dlZmZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNTU2MTcsImV4cCI6MjExMTgzMTYxN30.VippVTQv1sUvDT36VPgmgA87w7srEnhac519sxdwPyY";
+async function signedIn(req) {
+  const a = req.headers.authorization || "";
+  if (!/^Bearer \S+$/.test(a)) return false;
+  try { const r = await fetch(SB_URL + "/auth/v1/user", { headers: { apikey: SB_ANON, authorization: a } }); return r.ok; } catch (e) { return false; }
+}
 const SYSTEM = "You write lesson plans for Tanzanian secondary-school teachers. Reply with a single JSON object only, no markdown fences, no commentary.";
 
 function parseJson(text) {
@@ -42,6 +51,8 @@ module.exports = async (req, res) => {
   if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = {}; } }
   const prompt = body && typeof body.prompt === "string" ? body.prompt : "";
   if (!prompt || prompt.length > 20000) { res.status(400).json({ error: "Missing or too long prompt" }); return; }
+
+  if (!(await signedIn(req))) { res.status(401).json({ code: "sign_in", error: "Sign in to draft with Claude." }); return; }
 
   const gwToken = process.env.AI_GATEWAY_API_KEY || req.headers["x-vercel-oidc-token"] || process.env.VERCEL_OIDC_TOKEN;
   if (!process.env.ANTHROPIC_API_KEY && !gwToken) {

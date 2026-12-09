@@ -82,9 +82,22 @@
   const B = (t, o = {}) => Object.assign({ text: t == null ? "" : String(t) }, o);
   function examLabelFor(form, term) { return term === "I" ? "TERMINAL EXAMINATIONS" : (form === "IV" ? "FORM FOUR NATIONAL EXAMINATIONS (CSEE)" : `FORM ${form} ANNUAL EXAMINATION`); }
 
-  function schemeDoc(ctx) {
-    // ctx: {school, teacher, subject, year, form, ppw, terms:[{name, cal, rows}], references:[]}
-    const DX = [1100, 1100, 1400, 2350, 850, 560, 700, 1350, 1500, 1350, 1050, 2088];
+  // Full APA reference for a row: textbook with pages, or the syllabus; anything typed by hand is kept as typed
+  function fullRef(ref, bookApa, sylApa) {
+    const s = String(ref || "").trim();
+    if (/^MoEST\b/.test(s)) return sylApa || s;
+    const m = s.match(/^TIE \(\d{4}\)(?:,\s*(pp?\.\s*[\d–,\s-]*\d))?$/);
+    if (!m || !bookApa) return s;
+    const pg = m[1];
+    if (!pg) return bookApa;
+    return bookApa.includes("(Rev. ed.)") ? bookApa.replace("(Rev. ed.)", `(Rev. ed., ${pg})`) : bookApa.replace(/\. (Tanzania Institute of Education\.)$/, ` (${pg}). $1`);
+  }
+
+  function schemeDoc(ctx, pageOf) {
+    // ctx: {school, teacher, subject, year, form, ppw, terms:[{name, cal, rows}], references:[], bookApa, syllabusApa}
+    // pageOf: {rowId: pageNumber} from a previous layout pass, so merged cells never run across a page break
+    pageOf = pageOf || {};
+    const DX = [1150, 1150, 1350, 2250, 930, 520, 640, 1200, 1600, 1200, 2220, 1138];
     const avail = 841.89 - 48, sum = DX.reduce((a, b) => a + b, 0);
     const widths = DX.map(x => x * avail / sum - 8.2);
     const H = ["Main Competence", "Specific Competences", "Main Learning Activities", "Specific Learning Activities", "Month", "Week", "No. of Periods",
@@ -100,7 +113,8 @@
       const keys = ["mc", "sc", "mla", "res"];
       const spans = seq.map(() => ({}));
       keys.forEach((f, fi) => {
-        const key = i => keys.slice(0, fi + 1).map(x => seq[i].r[x]).join("|");
+        const kf = f === "res" ? ["mc", "sc", "res"] : keys.slice(0, fi + 1);
+        const key = i => kf.map(x => seq[i].r[x]).join("|") + "|p" + (pageOf[`t${ti}r${i}`] || 0);
         let i = 0;
         while (i < seq.length) { if (seq[i].sep) { i++; continue; } let j = i + 1; while (j < seq.length && !seq[j].sep && key(j) === key(i)) j++; spans[i][f] = j - i; for (let k = i + 1; k < j; k++) spans[k][f] = 0; i = j; }
       });
@@ -108,8 +122,8 @@
       seq.forEach((it, idx) => {
         if (it.sep) { body.push([B(it.sep, { colSpan: 12, style: "sep", fillColor: "#D9E2F3" }), ...Array(11).fill("")]); return; }
         const r = it.r; const m = f => spans[idx][f] === 0 ? "" : B(r[f], { rowSpan: spans[idx][f] > 1 ? spans[idx][f] : undefined });
-        body.push([m("mc"), m("sc"), m("mla"), B(r.act), B(it.over ? "—" : it.month, { alignment: "center" }), B(it.over ? "—" : weekLabel(it.ws), { alignment: "center" }),
-          B(r.p, { alignment: "center" }), B(r.meth), m("res"), B(r.tool), B(r.ref), B(r.remark == null ? defaultRemark(r) : r.remark)]);
+        body.push([m("mc"), m("sc"), m("mla"), B(r.act, { id: `t${ti}r${idx}` }), B(it.over ? "—" : it.month, { alignment: "center" }), B(it.over ? "—" : weekLabel(it.ws), { alignment: "center" }),
+          B(r.p, { alignment: "center" }), B(r.meth), m("res"), B(r.tool), B(fullRef(r.ref, ctx.bookApa, ctx.syllabusApa)), B(r.remark || "")]);
       });
       content.push(
         B("SCHEME OF WORK", { style: "title", pageBreak: ti > 0 ? "before" : undefined }),
@@ -136,31 +150,56 @@
     };
   }
 
+  // Lay the document out, note the page of every row, and rebuild until merged cells stop at each page end
+  async function stable(build, layout) {
+    // Cuts only accumulate (a row once found at the top of a page always starts a new merge group),
+    // so the passes cannot swing between two layouts; stop when no merge group crosses a page.
+    const cuts = new Set(); let segs = {};
+    for (let pass = 0; pass < 25; pass++) {
+      const doc = build(segs), seen = {}, order = [];
+      doc.pageBreakBefore = node => { if (node.id && node.startPosition && !(node.id in seen)) { seen[node.id] = node.startPosition.pageNumber; order.push(node.id); } return false; };
+      await layout(doc);
+      let added = false;
+      for (let i = 1; i < order.length; i++) if (seen[order[i]] !== seen[order[i - 1]] && !cuts.has(order[i])) { cuts.add(order[i]); added = true; }
+      let s = 0; segs = {}; order.forEach(id => { if (cuts.has(id)) s++; segs[id] = s + 1; });
+      if (!added) break;
+    }
+    return build(segs);
+  }
+  const schemeDocStable = (ctx, layout) => stable(p => schemeDoc(ctx, p), layout);
+  const logbookDocStable = (ctx, layout) => stable(p => logbookDoc(ctx, p), layout);
+
   // ---------- PDF: subject log book ----------
-  function logbookDoc(ctx) {
-    const DX = [550, 1150, 700, 1700, 2400, 1050, 1050, 2700, 1100, 1500, 1498];
+  function logbookDoc(ctx, pageOf) {
+    // One row per specific learning activity; Main and Specific Competence cells merge within a page only
+    pageOf = pageOf || {};
+    const DX = [450, 900, 600, 1500, 1700, 3000, 1000, 1000, 1200, 1800, 2248];
     const avail = 841.89 - 48, sum = DX.reduce((a, b) => a + b, 0);
     const widths = DX.map(x => x * avail / sum - 8.2);
     const th = (t, o = {}) => B(t, Object.assign({ bold: true, alignment: "center", fillColor: "#D9E2F3" }, o));
     const body = [
-      [th("S/n", { rowSpan: 2 }), th("Month", { rowSpan: 2 }), th("Week", { rowSpan: 2 }), th("Topic", { rowSpan: 2 }), th("Sub Topic", { rowSpan: 2 }), th("Date", { colSpan: 2 }), "",
-        th("Competences covered", { rowSpan: 2 }), th("Subject teacher signature", { rowSpan: 2 }), th("Head of department Comments & Sign", { rowSpan: 2 }), th("Head of school Comments & Sign", { rowSpan: 2 })],
-      ["", "", "", "", "", th("Started"), th("Completed"), "", "", "", ""]];
+      [th("S/n", { rowSpan: 2 }), th("Month", { rowSpan: 2 }), th("Week", { rowSpan: 2 }), th("Main Competence", { rowSpan: 2 }), th("Specific Competence", { rowSpan: 2 }),
+        th("Specific Learning Activities", { rowSpan: 2 }), th("Date", { colSpan: 2 }), "",
+        th("Subject teacher signature", { rowSpan: 2 }), th("Head of department Comments & Sign", { rowSpan: 2 }), th("Head of school Comments & Sign", { rowSpan: 2 })],
+      ["", "", "", "", "", "", th("Started"), th("Completed"), "", "", ""]];
     let sn = 0; const termRows = new Set();
-    ctx.terms.forEach(term => {
+    ctx.terms.forEach((term, ti) => {
       termRows.add(body.length);
       body.push([B(`TERM ${term.name}`, { colSpan: 11, bold: true, alignment: "center", fillColor: "#F2F2F2" }), ...Array(10).fill("")]);
       const { weeks } = termWeeks(term.cal);
-      const groups = [];
-      place(term.rows, weeks, ctx.ppw).items.forEach(it => {
-        const g = groups[groups.length - 1]; const topic = it.r.topic || "", sub = it.r.sub || it.r.act;
-        if (g && g.topic === topic && g.sub === sub) { g.ws.push(...it.ws); g.sc.add(it.r.sc); }
-        else groups.push({ topic, sub, ws: [...it.ws], sc: new Set([it.r.sc]) });
+      const items = place(term.rows, weeks, ctx.ppw).items;
+      const id = i => `lt${ti}r${i}`;
+      const spans = items.map(() => ({}));
+      [["mc"], ["mc", "sc"]].forEach((fs, k) => {
+        const f = fs[fs.length - 1], key = i => fs.map(x => items[i].r[x]).join("|") + "|p" + (pageOf[id(i)] || 0);
+        let i = 0;
+        while (i < items.length) { let j = i + 1; while (j < items.length && key(j) === key(i)) j++; spans[i][f] = j - i; for (let q = i + 1; q < j; q++) spans[q][f] = 0; i = j; }
       });
-      groups.forEach(g => {
+      items.forEach((it, i) => {
         sn++;
-        body.push([B(sn, { alignment: "center" }), B(monthLabel(g.ws) || "—"), B(weekLabel(g.ws), { alignment: "center" }),
-          B(g.topic), B(g.sub), "", "", B([...g.sc].join("; ")), "", "", ""]);
+        const m = f => spans[i][f] === 0 ? "" : B(it.r[f], { rowSpan: spans[i][f] > 1 ? spans[i][f] : undefined });
+        body.push([B(sn, { alignment: "center", id: id(i) }), B(it.over ? "—" : (it.month || "—")), B(it.over ? "—" : weekLabel(it.ws), { alignment: "center" }),
+          m("mc"), m("sc"), B(it.r.act), "", "", "", "", ""]);
       });
     });
     return {
@@ -182,41 +221,42 @@
 
   // ---------- PDF: lesson plan ----------
   function lessonDoc(L) {
-    const kv = rows => ({ table: { widths: [140, "*"], body: rows.map(([k, v]) => [B(k, { bold: true }), B(v)]) }, layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, paddingTop: () => 3, paddingBottom: () => 3 } });
-    const h = (t, pb) => B(t, { bold: true, fontSize: 12, margin: [0, pb ? 0 : 12, 0, 5], pageBreak: pb ? "before" : undefined });
+    // Layout follows the TIE example lesson plan: details on page 1, teaching and learning process and remarks on page 2
     const n = v => (v === "" || v == null) ? "" : String(v);
     const tot = (a, b) => (a === "" || b === "" || a == null || b == null) ? "" : String(Number(a) + Number(b));
     const s = L.students || {};
-    const hd = (t, o = {}) => B(t, Object.assign({ bold: true, alignment: "center", fillColor: "#D9E2F3" }, o));
-    const cnt = t => B(t, { alignment: "center" });
+    const line = (k, v, o = {}) => ({ text: [{ text: k + ": ", bold: true }, String(v == null ? "" : v)], margin: [0, 0, 0, o.gap == null ? 7 : o.gap], alignment: o.align });
+    const cell = (t, o = {}) => B(t, Object.assign({ alignment: "center" }, o));
+    const hd = t => cell(t, { bold: true });
     const clean = x => String(x).replace(/[↔⇔]/g, "–").replace(/[→⇒]/g, "->").replace(/[←⇐]/g, "<-");
     const list = arr => ({ stack: (arr || []).filter(x => String(x).trim()).map(x => B(clean(x), { margin: [0, 0, 0, 2] })) });
-    const stages = L.stages || [];
+    const thin = { hLineWidth: () => 0.6, vLineWidth: () => 0.6, paddingTop: () => 2, paddingBottom: () => 2 };
     return {
-      pageSize: "A4", pageMargins: [36, 36, 36, 36], defaultStyle: { fontSize: 10.5, lineHeight: 1.1 },
+      pageSize: "A4", pageMargins: [40, 40, 40, 36], defaultStyle: { fontSize: 11, lineHeight: 1.15 },
       content: [
-        B("LESSON PLAN", { fontSize: 15, bold: true, alignment: "center", margin: [0, 0, 0, 4] }),
-        h("A. PRELIMINARY INFORMATION"),
-        kv([["Teacher's Name", L.teacher], ["Subject", L.subject], ["School Name", L.school], ["Class", L.class], ["Time", L.time], ["Date", L.dateText]]),
-        h("B. STUDENTS' INFORMATION"),
-        { table: { widths: Array(6).fill("*"), body: [
-          [hd("Number of Students", { colSpan: 6 }), "", "", "", "", ""],
-          [hd("Registered", { colSpan: 3 }), "", "", hd("Present", { colSpan: 3 }), "", ""],
-          ["Boys", "Girls", "Total", "Boys", "Girls", "Total"].map(t => B(t, { bold: true, alignment: "center" })),
-          [cnt(n(s.rb)), cnt(n(s.rg)), cnt(tot(s.rb, s.rg)), cnt(n(s.pb)), cnt(n(s.pg)), cnt(tot(s.pb, s.pg))]] }, layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5 } },
-        h("C. COMPETENCE INFORMATION"),
-        kv([["Main Competence", L.mc], ["Specific Competence", L.sc], ["Main Activity", L.mla], ["Specific Activity", L.act], ["Teaching and Learning Resources", L.resources], ["References", L.references]]),
-        h("D. TEACHING AND LEARNING PROCESS", true),
-        { table: { headerRows: 1, dontBreakRows: true, widths: [62, 38, "*", "*", 105], body: [
-          ["Stage", "Time (Min.)", "Teaching Activities", "Learning Activities", "Assessment Criteria"].map(t => hd(t)),
-          ...stages.map(st => [B(st.name, { bold: true }), B(st.time, { alignment: "center" }), list(st.teaching), list(st.learning), list(st.criteria)])] },
-          layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, paddingTop: () => 2, paddingBottom: () => 2 }, fontSize: 9, lineHeight: 1.02 },
-        h("E. REMARKS"),
-        L.remarks && L.remarks.trim() ? B(L.remarks) : B("…………………………………………………………………………………………………………………………………………………\n\n…………………………………………………………………………………………………………………………………………………", { color: "#777777" }),
+        B("LESSON PLAN", { fontSize: 13, bold: true, alignment: "center", margin: [0, 0, 0, 10] }),
+        line("Teacher's Name", L.teacher, { align: "center", gap: 4 }),
+        line("Subject", L.subject, { align: "center", gap: 22 }),
+        line("Name of School", L.school), line("Class", L.class), line("Time", L.time), line("Date", L.dateText, { gap: 18 }),
+        { margin: [40, 0, 40, 20], table: { widths: Array(6).fill("*"), body: [
+          [hd("Number of Pupils"), {}, {}, {}, {}, {}].map((c, i) => i === 0 ? Object.assign(c, { colSpan: 6 }) : ""),
+          [Object.assign(hd("Registered"), { colSpan: 3 }), "", "", Object.assign(hd("Present"), { colSpan: 3 }), "", ""],
+          ["Girls", "Boys", "Total", "Girls", "Boys", "Total"].map(hd),
+          [cell(n(s.rg), { bold: true }), cell(n(s.rb), { bold: true }), cell(tot(s.rg, s.rb), { bold: true }), cell(n(s.pg), { bold: true }), cell(n(s.pb), { bold: true }), cell(tot(s.pg, s.pb), { bold: true })],
+        ] }, layout: thin },
+        line("Main Competence", L.mc, { gap: 9 }), line("Specific Competence", L.sc, { gap: 9 }), line("Main Activity", L.mla, { gap: 9 }),
+        line("Specific Activities", L.act, { gap: 9 }), line("Teaching and Learning Resources", L.resources, { gap: 9 }), line("References", L.references),
+        B("Teaching and Learning Process", { bold: true, fontSize: 12, alignment: "center", pageBreak: "before", margin: [0, 0, 0, 8] }),
+        { table: { headerRows: 1, dontBreakRows: true, widths: [68, 40, "*", "*", 118], body: [
+          ["Stage", "Time\n(Minutes)", "Teaching Activities", "Learning Activities", "Assessment Criteria"].map(hd),
+          ...(L.stages || []).map(st => [B(st.name, { margin: [0, 2, 0, 0] }), cell(n(st.time)), list(st.teaching), list(st.learning), list(st.criteria)])] },
+          layout: { hLineWidth: () => 0.6, vLineWidth: () => 0.6, paddingTop: () => 2, paddingBottom: () => 2 }, fontSize: 9, lineHeight: 1.02 },
+        { margin: [0, 14, 0, 0], text: [{ text: "Remarks: ", bold: true }, L.remarks && L.remarks.trim() ? L.remarks : "……………………………………………………………………………………………………………………………………………"] },
       ],
     };
   }
 
-  const api = { MONTHS, parse, fmt, iso, termWeeks, separators, place, weekLabel, monthLabel, defaultRemark, schemeDoc, logbookDoc, lessonDoc, examLabelFor };
+
+  const api = { MONTHS, parse, fmt, iso, termWeeks, separators, place, weekLabel, monthLabel, defaultRemark, fullRef, schemeDocStable, logbookDocStable, schemeDoc, logbookDoc, lessonDoc, examLabelFor };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Core = api;
 })(typeof window !== "undefined" ? window : globalThis);
