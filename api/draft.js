@@ -51,6 +51,7 @@ module.exports = async (req, res) => {
 
   const gwToken = process.env.AI_GATEWAY_API_KEY || req.headers["x-vercel-oidc-token"] || process.env.VERCEL_OIDC_TOKEN;
   if (!process.env.ANTHROPIC_API_KEY && !gwToken) {
+    console.error("draft: no AI key — set AI_GATEWAY_API_KEY (or ANTHROPIC_API_KEY) in the project settings");
     res.status(503).json({ code: "not_configured", error: "No AI key is set for this site." });
     return;
   }
@@ -59,6 +60,7 @@ module.exports = async (req, res) => {
     res.status(200).json({ result: parseJson(text) });
   } catch (e) {
     const code = e.status === 429 ? "rate_limited" : (e.status === 401 || e.status === 403) ? "not_configured" : "failed";
+    console.error("draft failed:", code, e.status || "", String(e.message || e).slice(0, 300), "via", process.env.ANTHROPIC_API_KEY ? "anthropic" : process.env.AI_GATEWAY_API_KEY ? "gateway key" : "gateway oidc");
     res.status(e.status === 429 ? 429 : 502).json({ code, error: String(e.message || e).slice(0, 300) });
   }
 };
