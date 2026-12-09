@@ -210,9 +210,15 @@ section[hidden]{display:none}
       <button type="button" class="lnk" id="a-switch">Fungua akaunti mpya (Create an account)</button>
       <button type="button" class="lnk" id="a-forgot">Umesahau nenosiri? (Forgot password?)</button>
     </div>
-    <button type="button" class="lnk" id="a-local">Tumia kwenye kifaa hiki tu, bila akaunti (Use on this device only)</button>
     <div class="amsg" id="a-msg" hidden role="status"></div>
   </form>
+  <div class="acard" id="blocked" hidden>
+    <h2>Unahitaji ruhusa (Permission needed)</h2>
+    <p>Mpango wa Kufundishia unatumiwa kwa ruhusa ya Innovista Prime. Wasiliana nasi ili upewe ruhusa. (The Teaching Planner is used with permission from Innovista Prime. Contact us to get access.)</p>
+    <p><b>WhatsApp: 0692 219 480</b> · <a href="https://wa.me/255692219480" target="_blank" rel="noopener">Fungua WhatsApp (Open WhatsApp)</a></p>
+    <p id="b-who" style="font-size:14px"></p>
+    <div class="row2"><button type="button" class="btn" id="b-retry">Angalia tena (Check again)</button><button type="button" class="btn pri" id="b-out">Toka (Sign out)</button></div>
+  </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -328,7 +334,7 @@ function authView(m) {
   $("#a-namew").hidden = m !== "up"; $("#a-emailw").hidden = m === "newpass"; $("#a-passw").hidden = m === "reset";
   $("#a-pass").autocomplete = m === "in" ? "current-password" : "new-password";
   $("#a-switch").textContent = m === "in" ? "Fungua akaunti mpya (Create an account)" : "Rudi kuingia (Back to sign in)";
-  $("#a-forgot").hidden = m !== "in"; $("#a-local").hidden = m === "newpass"; authMsg("");
+  $("#a-forgot").hidden = m !== "in"; authMsg("");
 }
 function friendly(e) {
   const m = (e && e.message) || String(e);
@@ -339,14 +345,13 @@ function friendly(e) {
   if (/fetch|network/i.test(m)) return "Hakuna mtandao. Jaribu tena. (No internet — try again.)";
   return m;
 }
-/* resolves with the signed-in user, or null when the teacher chooses this device only */
+/* resolves with the signed-in user */
 function signIn(mode) {
   return new Promise(done => {
-    $("#auth").hidden = false; authView(mode || "in");
+    $("#auth").hidden = false; $("#aform").hidden = false; $("#blocked").hidden = true; authView(mode || "in");
     const finish = u => { $("#auth").hidden = true; done(u); };
     $("#a-switch").onclick = () => authView(aMode === "in" ? "up" : "in");
     $("#a-forgot").onclick = () => authView("reset");
-    $("#a-local").onclick = () => { try { localStorage.setItem("tp-local-only", "1"); } catch (e) {} finish(null); };
     $("#aform").onsubmit = async e => {
       e.preventDefault(); const go = $("#a-go"); go.disabled = true; authMsg("");
       const email = $("#a-email").value.trim(), pass = $("#a-pass").value, back = location.origin + location.pathname;
@@ -368,25 +373,21 @@ async function signOut() {
   if (store.meta.dirty) await store.sync();
   if (store.meta.dirty && !confirm("Baadhi ya mabadiliko hayajahifadhiwa mtandaoni bado. Ukitoka sasa yatapotea. Toka hata hivyo? (Some changes are not saved online yet and will be lost. Sign out anyway?)")) return;
   try { await sb.auth.signOut(); } catch (e) {}
-  store.clearLocal(); try { localStorage.removeItem(META_KEY); } catch (e) {}
+  store.clearLocal(); ["tp-access", "tp-syllabus", META_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   if (ONHUB) { ["subjectTeacherSystem_session_v1", "srs-session-v1"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = "/"; return; }
   location.reload();
 }
 /* before the work is loaded: sign in (or this device only), then take or send the online copy */
 async function cloudStart() {
   store.loadMeta();
-  if (!sb) return showState("local");
+  if (!sb) { showBlocked(""); return false; }
+  try { localStorage.removeItem("tp-local-only"); } catch (e) {}                    // "this device only" was removed (Dec 2026)
   let user = null, recovering = /type=recovery/.test(location.hash);
   try { user = (await sb.auth.getSession()).data.session?.user || null; } catch (e) {}
   if (recovering) user = await signIn("newpass");
-  else if (!user && localStorage.getItem("tp-local-only") !== "1") user = await signIn("in");
-  if (!user) {
-    showState("local"); const b = $("#acct"); b.hidden = false; b.textContent = "Ingia ili kuhifadhi mtandaoni (Sign in to save online)";
-    b.onclick = async () => { try { localStorage.removeItem("tp-local-only"); } catch (e) {} const u = await signIn("in"); if (u) location.reload(); };
-    return;
-  }
-  try { localStorage.removeItem("tp-local-only"); } catch (e) {}
+  else if (!user) user = await signIn("in");
   store.uid = user.id; store.email = user.email || "";
+  if (!(await plannerAllowed(user.id))) { showBlocked(store.email); return false; }
   if (store.meta.uid && store.meta.uid !== user.id) {                      // this device holds another teacher's work: keep it aside
     try { localStorage.setItem("tp-other-account-" + Date.now(), JSON.stringify(store.all())); } catch (e) {}
     store.clearLocal(); store.meta = {};
@@ -395,6 +396,41 @@ async function cloudStart() {
   await store.sync();
   addEventListener("online", () => store.sync());
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") store.sync().then(p => { if (p) { toast("Kazi mpya kutoka kifaa kingine imepakiwa. (Newer work from another device loaded.)"); setTimeout(() => location.reload(), 1200); } }); });
+  return true;
+}
+/* Only the system owner and teachers the owner approved may use the Planner. The database decides; the answer is
+   remembered on this device so the Planner still opens offline for someone who was allowed. */
+async function plannerAllowed(uid) {
+  try {
+    const r = await sb.rpc("planner_my_access"); if (r.error) throw r.error;
+    const ok = !!(r.data && r.data.allowed);
+    try { localStorage.setItem("tp-access", JSON.stringify({ uid, ok })); if (!ok) localStorage.removeItem("tp-syllabus"); } catch (e) {}
+    return ok;
+  } catch (e) {
+    try { const c = JSON.parse(localStorage.getItem("tp-access") || "null"); if (c && c.uid === uid) return !!c.ok; } catch (_) {}
+    return false;
+  }
+}
+function showBlocked(email) {
+  $("#auth").hidden = false; $("#aform").hidden = true; $("#blocked").hidden = false;
+  $("#b-who").textContent = email ? "Umeingia kama (Signed in as) " + email : "";
+  $("#b-out").onclick = signOut; $("#b-retry").onclick = () => location.reload();
+  showState("local"); $("#status").textContent = "Inahitaji ruhusa (Permission needed)";
+}
+/* the syllabus content comes from the server, for approved users only; a copy is kept for offline use */
+async function loadSyllabus() {
+  const tok = (await sb.auth.getSession()).data.session?.access_token;
+  try {
+    const r = await fetch("api/syllabus", { headers: { Authorization: "Bearer " + tok } });
+    if (r.status === 401 || r.status === 403) return null;
+    if (!r.ok) throw new Error("server");
+    const j = await r.json();
+    try { localStorage.setItem("tp-syllabus", JSON.stringify({ uid: store.uid, data: j })); } catch (e) {}
+    return j;
+  } catch (e) {
+    try { const c = JSON.parse(localStorage.getItem("tp-syllabus") || "null"); if (c && c.uid === store.uid) return c.data; } catch (_) {}
+    return undefined;
+  }
 }
 /* lesson drafting outside Claude: the site's own /api/draft, for signed-in teachers */
 async function serverDraft(text) {
@@ -722,11 +758,13 @@ window.addEventListener("hashchange", route);
 ["#sc-form", "#lp-form", "#lb-form"].forEach(s => $(s).value = "III");
 route();
 (async () => {
-  try { DATA = await (await fetch("data.json")).json(); } catch (e) { $("#status").textContent = "Could not load the syllabus data."; return; }
-  cur = blankLesson();
   const cl = window.claude;
   if (cl && cl.use) { const [smp, dl] = await Promise.all(["sample", "downloads"].map(n => cl.use(n).catch(() => null))); sample = smp; downloads = dl; }
-  await cloudStart();
+  if (!(await cloudStart())) return;
+  const syl = await loadSyllabus();
+  if (syl === null) { showBlocked(store.email); return; }
+  if (!syl) { $("#status").textContent = "Imeshindikana kupakia mtaala — angalia mtandao. (Could not load the syllabus — check the internet.)"; return; }
+  DATA = syl; cur = blankLesson();
   const s = await store.get("settings"); if (s && s.terms) settings = JSON.parse(JSON.stringify(s)); // db snapshots are frozen: copy before editing
   // earlier default put the Term I test in week 10, one week before the break; move it to the week just before the break
   const t1 = settings.terms.I; if (t1 && t1.bclose === "2027-03-25" && JSON.stringify(t1.tests) === "[10]") { t1.tests = [11]; saveSettings(); }

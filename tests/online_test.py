@@ -10,7 +10,9 @@ SBJS = os.environ.get('SUPABASE_JS', os.path.join(ROOT, 'node_modules/@supabase/
 SUPA = 'https://fdfezzqqzdqoxbkweffo.supabase.co'
 HK = 'sb-fdfezzqqzdqoxbkweffo-auth-token'
 USERS = {'u1': {'email': 'mwalimu@kinzudi.test', 'pw': 'mwalimu2026'}}
-TOK, ROWS, SNAPS, CALLS = {}, {}, [], []
+ALLOWED = {'u1', 'u2'}                      # the owner and teachers the owner approved (members.planner_access)
+SYL = os.path.join(ROOT, 'api/_lib/syllabus.json')
+TOK, ROWS, SNAPS, CALLS, SYL_CALLS = {}, {}, [], [], []
 LOCK = threading.RLock()
 
 def session(uid):
@@ -33,6 +35,7 @@ def handler(route, req):
         if p == '/auth/v1/logout': return route.fulfill(status=204, headers=H)
         if p == '/auth/v1/user': return J({'id': uid, 'email': USERS[uid]['email']}) if uid else J({'msg': 'no'}, 401)
         if not uid: return J({'message': 'permission denied'}, 401)
+        if p == '/rest/v1/rpc/planner_my_access': return J({'allowed': uid in ALLOWED, 'owner': uid == 'u1'})
         single = 'vnd.pgrst.object' in req.headers.get('accept', '')
         eq = lambda k: (q.get(k, [''])[0]).replace('eq.', '')
         if p == '/rest/v1/tp_data':
@@ -41,6 +44,7 @@ def handler(route, req):
             if req.method == 'GET':
                 if single: return J(row) if row else J({'message': 'no rows'}, 406)
                 return J([row] if row else [])
+            if req.method in ('POST', 'PATCH') and uid not in ALLOWED: return J({'code': '42501', 'message': 'new row violates row-level security policy'}, 403)
             if req.method == 'POST':
                 if row: return J({'code': '23505', 'message': 'duplicate key'}, 409)
                 ROWS[uid] = {'user_id': uid, 'data': body['data'], 'rev': 1, 'device': body.get('device')}
@@ -71,6 +75,12 @@ with sync_playwright() as pw:
         c = b.new_context(accept_downloads=True); c.route(SUPA + '/**', handler)
         c.route('**/supabase-js@2.45.4/**', lambda r: r.fulfill(path=SBJS, content_type='application/javascript'))
         c.route('**/pdfmake@**', lambda r: r.fulfill(body='', content_type='application/javascript'))
+        def syllabus(r):
+            uid = TOK.get(r.request.headers.get('authorization', '').replace('Bearer ', ''))
+            if not uid: return r.fulfill(status=401, content_type='application/json', body='{"code":"sign_in"}')
+            if uid not in ALLOWED: return r.fulfill(status=403, content_type='application/json', body='{"code":"no_access"}')
+            SYL_CALLS.append(uid); r.fulfill(path=SYL, content_type='application/json')
+        c.route('**/api/syllabus', syllabus)
         c.route('**fonts.g**', lambda r: r.abort())
         pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(BASE + '/' + path + '/missing.txt')
@@ -117,15 +127,23 @@ with sync_playwright() as pw:
     ok(dl.value.suggested_filename.startswith('Teaching Planner backup'), 'backup file downloaded before the first upload')
     C.wait_for_timeout(1500)
     ok(ROWS.get('u2', {}).get('data', {}).get('settings', {}).get('school') == 'Old device school', "device's existing work uploaded")
-    # 6. use without an account still works, on this device only
-    D = device(path='own'); open_app(D, 'own'); D.click('#a-local'); D.wait_for_timeout(1500)
-    ok(D.is_hidden('#auth') and 'this device' in status(D) and 'Sign in' in D.inner_text('#acct'), 'device-only mode works and offers sign-in')
+    # 6. a teacher without the owner's approval: no device-only option, no syllabus, a message to contact Innovista Prime
+    USERS['u3'] = {'email': 'mgeni@shule.test', 'pw': 'mgeni2026'}
+    D = device(path='own'); open_app(D, 'own')
+    ok(D.query_selector('#a-local') is None, 'no "use on this device only" option any more')
+    D.fill('#a-email', 'mgeni@shule.test'); D.fill('#a-pass', 'mgeni2026'); D.click('#a-go'); D.wait_for_timeout(1800)
+    ok(D.is_visible('#blocked') and '0692 219 480' in D.inner_text('#blocked') and 'mgeni@shule.test' in D.inner_text('#blocked'), 'not approved: contact message with WhatsApp and who is signed in')
+    ok('u3' not in SYL_CALLS and D.evaluate("localStorage.getItem('tp-syllabus')") is None and D.input_value('#s-school') in ('', None), 'not approved: syllabus never sent, nothing loaded')
+    ok('u3' not in ROWS, 'not approved: nothing saved online')
+    D.click('#b-out'); D.wait_for_timeout(1200)
+    ok(D.is_visible('#aform') and not D.is_visible('#blocked'), 'not approved: sign-out goes back to the sign-in form')
     # 7. sign out on the Hub clears the work from the device and every app's sign-in, and returns to the Hub
     A.evaluate("localStorage.setItem('subjectTeacherSystem_session_v1', '{}')")
     A.click('#acct'); A.wait_for_timeout(1500)
     left = A.evaluate("k => [localStorage.getItem(k), localStorage.getItem('subjectTeacherSystem_session_v1'), localStorage.getItem('tp:settings')]", HK)
     ok(A.url.rstrip('/') == BASE and left == [None, None, None], 'sign-out clears the device and returns to the Hub')
     # 8. no script errors anywhere
+    ok('u1' in SYL_CALLS, 'approved: syllabus sent by the server')
     ok(not (A.errs + B.errs + C.errs + D.errs), 'no page errors: %s' % (A.errs + B.errs + C.errs + D.errs))
     b.close()
 httpd.shutdown()
