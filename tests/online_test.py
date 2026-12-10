@@ -14,12 +14,13 @@ ALLOWED = {'u1', 'u2'}                      # the owner and teachers the owner a
 SYL = os.path.join(ROOT, 'api/_lib/syllabus.json')
 TOK, ROWS, SNAPS, CALLS, SYL_CALLS = {}, {}, [], [], []
 # the owner's STS: Form 3A with 3 girls and 2 boys; attendance on Monday 11 Jan 2027: 2 girls and 1 boy present (one of them late)
-STS = {'u1': {'classes': [{'id': 'c3a', 'name': 'Form 3A', 'form': 3, 'days': [1]}],
+STS = {'u1': {'classes': [{'id': 'c3a', 'name': 'Form 3A', 'form': 3, 'days': [1]}, {'id': 'c3b', 'name': 'Form 3B', 'form': 3, 'days': []}],
               'students': [{'id': 's1', 'classId': 'c3a', 'gender': 'F'}, {'id': 's2', 'classId': 'c3a', 'gender': 'F'}, {'id': 's3', 'classId': 'c3a', 'gender': 'F'},
-                           {'id': 's4', 'classId': 'c3a', 'gender': 'M'}, {'id': 's5', 'classId': 'c3a', 'gender': 'M'}],
+                           {'id': 's4', 'classId': 'c3a', 'gender': 'M'}, {'id': 's5', 'classId': 'c3a', 'gender': 'M'}, {'id': 's6', 'classId': 'c3b', 'gender': 'M'}],
               'attendance': [{'id': 'a1', 'classId': 'c3a', 'date': '2027-01-11', 'period': 1, 'marks': {'s1': 'P', 's2': 'L', 's3': 'A', 's4': 'P', 's5': 'A'}}],
               'lessons': []}}
 LOCK = threading.RLock()
+LA = []
 
 def session(uid):
     a = 'acc-' + uuid.uuid4().hex; TOK[a] = uid
@@ -62,6 +63,9 @@ def handler(route, req):
                 if not row or str(row['rev']) != eq('rev'): return J([])
                 if body['rev'] != row['rev'] + 1: return J({'code': '40001', 'message': 'revision must increase by one'}, 400)
                 row.update(data=body['data'], rev=body['rev'], device=body.get('device')); return J([row])
+        if p == '/rest/v1/lesson_attendance':
+            if req.method == 'POST': LA.append({**body, 'teacher': uid}); return J([], 201)
+            return J([])
         if p == '/rest/v1/tp_snapshots' and req.method == 'POST':
             SNAPS.append({'user_id': uid, 'note': body.get('note'), 'data': body['data']}); return J([], 201)
         return J({'message': 'not mocked ' + p}, 404)
@@ -124,6 +128,14 @@ with sync_playwright() as pw:
     vals = [A.input_value('#lp-' + k) for k in ('rg', 'rb', 'pg', 'pb')]
     ok(vals == ['3', '2', '2', '1'], 'attendance from STS: registered 3 girls 2 boys, present 2 girls 1 boy (%s)' % vals)
     ok('Form 3A' in A.inner_text('#lp-attmsg'), 'says which class it used (%s)' % A.inner_text('#lp-attmsg'))
+    ok(A.input_value('#lp-cls') == 'c3a' and 'absent) 2' in A.inner_text('#lp-attmsg'), 'Form 3A chosen automatically (the stream with a register that day); absent count shown')
+    A.select_option('#lp-cls', 'c3b'); A.wait_for_timeout(1500)
+    vals = [A.input_value('#lp-' + k) for k in ('rg', 'rb')]
+    ok(vals == ['0', '1'] and 'not in STS yet' in A.inner_text('#lp-attmsg'), 'another stream chosen: its registered numbers, and a clear note when it has no register (%s)' % A.inner_text('#lp-attmsg'))
+    A.select_option('#lp-cls', 'c3a'); A.wait_for_timeout(1500)
+    A.click('#lp-save'); A.wait_for_timeout(1200)
+    la = LA[-1] if LA else {}
+    ok(la.get('class_name') == 'Form 3A' and la.get('pres_girls') == 2 and la.get('pres_boys') == 1 and la.get('reg_girls') == 3 and la.get('marks') == {'P': 2, 'A': 2, 'L': 1, 'E': 0} and la.get('source') == 'sts' and la.get('date') == '2027-01-11', 'saved lesson sends its attendance for the head of school (%s)' % la)
     A.goto(BASE + '/planner/#setup'); A.wait_for_timeout(1500)
     # 3. a second device (laptop) signs in with email and password and sees the same work
     B = device(); open_app(B)
@@ -151,7 +163,7 @@ with sync_playwright() as pw:
     C.wait_for_timeout(1500)
     ok(ROWS.get('u2', {}).get('data', {}).get('settings', {}).get('school') == 'Old device school', "device's existing work uploaded")
     C.wait_for_timeout(1500); C.goto(BASE + '/planner/#lesson'); C.wait_for_timeout(1500)
-    ok('stsExport' not in ROWS['u2']['data'] and not C.is_visible('#lp-att'), 'an approved teacher who is not the owner: no STS link')
+    ok('stsExport' not in ROWS['u2']['data'] and C.is_visible('#lp-att'), 'an approved teacher who is not the owner: no schemes sent to STS, but attendance from their own STS')
     # 6. a teacher without the owner's approval: no device-only option, no syllabus, a message to contact Innovista Prime
     USERS['u3'] = {'email': 'mgeni@shule.test', 'pw': 'mgeni2026'}
     D = device(path='own'); open_app(D, 'own')

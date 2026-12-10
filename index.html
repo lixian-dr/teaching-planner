@@ -160,6 +160,7 @@ section[hidden]{display:none}
       <div><label for="lp-pb">Present boys</label><input id="lp-pb" type="number" min="0"></div>
     </div>
     <div class="row" id="lp-attw" hidden style="margin-top:8px">
+      <label for="lp-cls" style="margin:0">Mkondo (Stream)</label><select id="lp-cls" style="width:auto;min-width:150px"><option value="">— chagua (choose) —</option></select>
       <button class="btn sm" id="lp-att" type="button">Mahudhurio kutoka STS (Attendance from STS)</button>
       <span class="busy" id="lp-attmsg"></span>
     </div>
@@ -434,30 +435,63 @@ async function cloudStart() {
 let PLANNER_OWNER = false;
 /* Registered and present numbers for this lesson, taken from the owner's Subject Teacher System (sts_data, his own row).
    The class is the STS lesson pulled from this plan, else the class of this form that has attendance on that date. */
+/* STS data (own account) for the attendance pull; read once, refreshed on each pull */
+let STSD = null;
+async function stsData() {
+  let r; try { r = await sb.from("sts_data").select("classes:data->classes,students:data->students,attendance:data->attendance,lessons:data->lessons").eq("user_id", store.uid).maybeSingle(); } catch (e) { r = { error: e }; }
+  if (r.error) return { error: "Hakuna mtandao. (No internet.)" };
+  if (!r.data) return { error: "STS haina data mtandaoni bado. (No STS data online yet.)" };
+  STSD = { classes: r.data.classes || [], students: r.data.students || [], att: r.data.attendance || [], lessons: r.data.lessons || [] };
+  return STSD;
+}
+/* the stream picker: STS classes of this lesson's form; picks the linked class, the one with a register that day, or the only one */
+function clsOptions() {
+  const sel = $("#lp-cls"); if (!sel) return;
+  const formNum = { I: 1, II: 2, III: 3, IV: 4 }[cur.form], date = cur.date;
+  const list = STSD ? STSD.classes.filter(c => Number(c.form) === formNum) : [];
+  let pick = cur.cls && list.some(c => c.id === cur.cls) ? cur.cls : "";
+  if (!pick && STSD) {
+    const has = c => STSD.att.some(a => a.classId === c.id && a.date === date), linked = STSD.lessons.find(l => l.planId === cur.id && l.date === date);
+    const c = (linked && list.find(x => x.id === linked.classId)) || list.filter(has).length === 1 && list.find(has) || (list.length === 1 ? list[0] : null);
+    pick = c ? c.id : "";
+  }
+  sel.innerHTML = `<option value="">— chagua (choose) —</option>` + list.map(c => `<option value="${esc(c.id)}">${esc(c.name)}${STSD.att.some(a => a.classId === c.id && a.date === date) ? " ✓" : ""}</option>`).join("");
+  sel.value = pick;
+}
 async function attendanceFromSts(auto) {
   const msg = $("#lp-attmsg"), say = t => { msg.textContent = t; };
   const date = $("#lp-date").value || cur.date;
   if (!date) { if (!auto) say("Weka tarehe ya somo kwanza. (Set the lesson date first.)"); return; }
   if (!auto) say("Inachukua… (Fetching…)");
-  let r; try { r = await sb.from("sts_data").select("classes:data->classes,students:data->students,attendance:data->attendance,lessons:data->lessons").eq("user_id", store.uid).maybeSingle(); } catch (e) { r = { error: e }; }
-  if (r.error || !r.data) { if (!auto) say(r.error ? "Hakuna mtandao. (No internet.)" : "STS haina data mtandaoni bado. (No STS data online yet.)"); return; }
-  const classes = r.data.classes || [], students = r.data.students || [], att = r.data.attendance || [], stl = r.data.lessons || [];
-  const formNum = { I: 1, II: 2, III: 3, IV: 4 }[cur.form], has = c => att.some(a => a.classId === c.id && a.date === date);
-  const linked = stl.find(l => l.planId === cur.id && l.date === date);
-  let cls = linked ? classes.find(c => c.id === linked.classId) : null;
-  if (!cls) {
-    const dow = new Date(date + "T12:00:00").getDay(), ofForm = classes.filter(c => Number(c.form) === formNum);
-    cls = ofForm.find(c => (c.days || []).includes(dow) && has(c)) || ofForm.find(has) || (ofForm.length === 1 ? ofForm[0] : null);
-  }
-  if (!cls) { if (!auto) say(`Hakuna darasa la Form ${cur.form} lenye mahudhurio ya tarehe hii kwenye STS. (No Form ${cur.form} class with attendance on this date in STS.)`); return; }
-  const st = students.filter(x => x.classId === cls.id), girls = x => x.gender === "F";
+  const chosen = $("#lp-cls").value;
+  const d = await stsData(); if (d.error) { if (!auto) say(d.error); return; }
+  cur.date = date; if (chosen) cur.cls = chosen; clsOptions();
+  const formNum = { I: 1, II: 2, III: 3, IV: 4 }[cur.form], ofForm = d.classes.filter(c => Number(c.form) === formNum);
+  if (!ofForm.length) { if (!auto) say(`STS haina darasa la Form ${cur.form}. Ongeza darasa hilo kwenye STS. (STS has no Form ${cur.form} class — add it in STS.)`); return; }
+  const cls = d.classes.find(c => c.id === $("#lp-cls").value);
+  if (!cls) { if (!auto) say(`Chagua mkondo wa Form ${cur.form} (${ofForm.map(c => c.name).join(", ")}), kisha bonyeza tena. (Choose the stream, then press again.)`); $("#lp-cls").focus(); return; }
+  cur.cls = cls.id; cur.clsName = cls.name;
+  const st = d.students.filter(x => x.classId === cls.id), girls = x => x.gender === "F";
   cur.rg = st.filter(girls).length; cur.rb = st.length - cur.rg;
-  const sessions = att.filter(a => a.classId === cls.id && a.date === date).sort((a, b) => Object.keys(b.marks || {}).length - Object.keys(a.marks || {}).length);
-  if (!sessions.length) { fillLesson(); say(`${cls.name}: idadi ya waliosajiliwa imewekwa; mahudhurio ya tarehe hii hayajachukuliwa kwenye STS bado. (Registered numbers filled; attendance for this date is not in STS yet.)`); return; }
+  const sessions = d.att.filter(a => a.classId === cls.id && a.date === date).sort((a, b) => Object.keys(b.marks || {}).length - Object.keys(a.marks || {}).length);
+  if (!sessions.length) { delete cur.attMarks; cur.attSrc = "manual"; fillLesson(); say(`${cls.name}: idadi ya waliosajiliwa imewekwa; mahudhurio ya ${date} hayajachukuliwa kwenye STS bado. (Registered numbers filled; attendance for this date is not in STS yet.)`); return; }
   const marks = sessions[0].marks || {}, present = st.filter(x => marks[x.id] === "P" || marks[x.id] === "L");
   cur.pg = present.filter(girls).length; cur.pb = present.length - cur.pg;
+  const c = { P: 0, A: 0, L: 0, E: 0 }; st.forEach(x => { const m = marks[x.id] || "P"; if (c[m] != null) c[m]++; });
+  cur.attMarks = c; cur.attSrc = "sts";
+  if (cur.remarkAuto) cur.remarks = lessonRemark();
   fillLesson();
-  say(`${cls.name}, ${date}: waliopo ${present.length} kati ya ${st.length} (present ${present.length} of ${st.length}) — wasichana ${cur.pg}/${cur.rg}, wavulana ${cur.pb}/${cur.rb}.`);
+  say(`${cls.name}, ${date}: waliopo ${present.length} kati ya ${st.length} (present ${present.length} of ${st.length}) — wasichana ${cur.pg}/${cur.rg}, wavulana ${cur.pb}/${cur.rb}; hawapo (absent) ${c.A}, wamechelewa (late) ${c.L}, wenye ruhusa (excused) ${c.E}.`);
+}
+/* the head of school sees each planned lesson's attendance (Innovista Shule): one row per saved lesson with a date */
+async function sendLessonAttendance(L) {
+  if (!store.uid || !L.date) return;
+  const n = v => v === "" || v == null || isNaN(+v) ? null : Math.max(0, Math.round(+v));
+  try {
+    await sb.from("lesson_attendance").upsert({ lesson_id: L.id, date: L.date, time: L.time || "", subject: L.subject || settings.subject || "", form: { I: 1, II: 2, III: 3, IV: 4 }[L.form] || null,
+      class_name: L.clsName || ("Form " + (L.form || "")), activity: String(L.act || "").slice(0, 300), reg_boys: n(L.rb), reg_girls: n(L.rg), pres_boys: n(L.pb), pres_girls: n(L.pg),
+      marks: L.attSrc === "sts" && L.attMarks ? L.attMarks : null, source: L.attSrc === "sts" ? "sts" : "manual" }, { onConflict: "teacher_id,lesson_id" });
+  } catch (e) {}
 }
 async function plannerAllowed(uid) {
   try {
@@ -729,6 +763,7 @@ function applyRow(fromUser) {
 }
 function fillLesson() {
   $("#lp-form").value = cur.form; rowOptions(); if (cur.rowId) $("#lp-row").value = cur.rowId;
+  clsOptions();
   ["date", "time", "rb", "rg", "pb", "pg"].forEach(k => $("#lp-" + k).value = cur[k] ?? "");
   $("#lp-dur").value = String(cur.dur); $("#lp-act").value = cur.act; $("#lp-res").value = cur.resources; $("#lp-ref").value = cur.references; $("#lp-rem").value = cur.remarks || "";
   $("#lp-stages").innerHTML = cur.stages.map((s, k) => `<div class="stage"><h3>${esc(s.name)} <small><label for="st${k}-time" style="display:inline;color:inherit">Minutes</label> <input id="st${k}-time" data-k="${k}" data-f="time" type="number" min="1" value="${esc(s.time)}" style="width:80px;display:inline-block"></small></h3>
@@ -743,7 +778,7 @@ function tsum() { const t = cur.stages.reduce((a, s) => a + Number(s.time || 0),
 $("#lp-stages").addEventListener("input", e => { const el = e.target, k = el.dataset.k, f = el.dataset.f; if (k == null) return;
   cur.stages[k][f] = f === "time" ? Number(el.value) || 0 : el.value.split("\n").map(x => x.trim()).filter(Boolean); if (f === "time") tsum(); });
 [["date", "date"], ["time", "time"], ["rb", "rb"], ["rg", "rg"], ["pb", "pb"], ["pg", "pg"], ["act", "act"], ["res", "resources"], ["ref", "references"], ["rem", "remarks"]]
-  .forEach(([id, k]) => $("#lp-" + id).addEventListener("input", e => { cur[k] = e.target.value; if (k === "remarks") cur.remarkAuto = false; if ((k === "pb" || k === "pg") && cur.remarkAuto) { cur.remarks = lessonRemark(); $("#lp-rem").value = cur.remarks; } }));
+  .forEach(([id, k]) => $("#lp-" + id).addEventListener("input", e => { cur[k] = e.target.value; if (k === "remarks") cur.remarkAuto = false; if (["pb", "pg", "rb", "rg"].includes(k)) cur.attSrc = "manual"; if ((k === "pb" || k === "pg") && cur.remarkAuto) { cur.remarks = lessonRemark(); $("#lp-rem").value = cur.remarks; } }));
 $("#lp-dur").addEventListener("change", e => { cur.dur = Number(e.target.value); cur.stages.forEach((s, k) => s.time = SPLIT[cur.dur][k]); cur.time = cur.dur === 40 ? "08:00 – 08:40 a.m." : "08:00 – 09:20 a.m."; fillLesson(); });
 $("#lp-form").addEventListener("change", () => { rowOptions(); applyRow(true); });
 $("#lp-row").addEventListener("change", () => applyRow(true));
@@ -753,7 +788,7 @@ function lessonPdfData() {
   const it = findRow(cur.form, cur.rowId); const r = it ? it.r : {};
   const d = cur.date ? Core.parse(cur.date) : null;
   const dateText = d ? `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}` : "";
-  return { teacher: settings.teacher, subject: settings.subject, school: settings.school, class: `Form ${FNAME[cur.form]}`, time: cur.time ? `${cur.time} (${cur.dur} minutes)` : `${cur.dur} minutes`, dateText,
+  return { teacher: settings.teacher, subject: settings.subject, school: settings.school, class: cur.clsName || `Form ${FNAME[cur.form]}`, time: cur.time ? `${cur.time} (${cur.dur} minutes)` : `${cur.dur} minutes`, dateText,
     students: { rb: cur.rb, rg: cur.rg, pb: cur.pb, pg: cur.pg }, mc: r.mc, sc: r.sc, mla: r.mla, act: cur.act, resources: cur.resources, references: cur.references, stages: cur.stages, remarks: cur.remarks };
 }
 $("#lp-pdf").addEventListener("click", () => {
@@ -761,7 +796,7 @@ $("#lp-pdf").addEventListener("click", () => {
   makePdf(Core.lessonDoc(lessonPdfData()), `${settings.subject} Form ${FNAME[cur.form]} Lesson Plan ${cur.date || ""} ${short}.pdf`.replace(/\s+/g, " "));
 });
 $("#lp-save").addEventListener("click", async () => {
-  try { cur.savedAt = Date.now(); await store.saveLesson(JSON.parse(JSON.stringify(cur))); lessons = lessons.filter(x => x.id !== cur.id).concat([JSON.parse(JSON.stringify(cur))]); renderLessons(); toast("Lesson saved."); }
+  try { cur.savedAt = Date.now(); await store.saveLesson(JSON.parse(JSON.stringify(cur))); lessons = lessons.filter(x => x.id !== cur.id).concat([JSON.parse(JSON.stringify(cur))]); renderLessons(); toast("Lesson saved."); sendLessonAttendance(cur); }
   catch (e) { toast("Could not save the lesson to your Claude account."); }
 });
 function renderLessons() {
@@ -772,7 +807,7 @@ function renderLessons() {
 $("#lp-list").addEventListener("click", async e => {
   const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]");
   if (o) { cur = JSON.parse(JSON.stringify(lessons.find(x => x.id === o.dataset.open))); fillLesson(); window.scrollTo({ top: 0, behavior: "smooth" }); }
-  if (d) { if (d.dataset.sure !== "1") { d.dataset.sure = "1"; d.textContent = "Sure?"; return; } await store.deleteLesson(d.dataset.del).catch(() => {}); lessons = lessons.filter(x => x.id !== d.dataset.del); renderLessons(); }
+  if (d) { if (d.dataset.sure !== "1") { d.dataset.sure = "1"; d.textContent = "Sure?"; return; } await store.deleteLesson(d.dataset.del).catch(() => {}); if (store.uid) sb.from("lesson_attendance").delete().eq("lesson_id", d.dataset.del).then(() => {}, () => {}); lessons = lessons.filter(x => x.id !== d.dataset.del); renderLessons(); }
 });
 
 /* ---------- Claude drafting ---------- */
@@ -879,10 +914,12 @@ route();
   $("#subj").innerHTML = Object.keys(DATA.subjects).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(""); $("#subj").value = settings.subject;
   lessons = await store.listLessons();
   refreshStsExport();
-  if (PLANNER_OWNER) {
+  if (store.uid) {   // attendance from the teacher's own STS
     $("#lp-attw").hidden = false;
     $("#lp-att").addEventListener("click", () => attendanceFromSts(false));
-    $("#lp-date").addEventListener("change", () => { if (!cur.pb && !cur.pg) attendanceFromSts(true); });
+    $("#lp-cls").addEventListener("change", () => { cur.cls = $("#lp-cls").value; if (cur.cls) attendanceFromSts(false); });
+    $("#lp-date").addEventListener("change", () => { cur.date = $("#lp-date").value; clsOptions(); if (!cur.pb && !cur.pg) attendanceFromSts(true); });
+    stsData().then(() => clsOptions());
   }
   if (!store.uid) showState("local");
   rowOptions(); applyRow(true); route();
