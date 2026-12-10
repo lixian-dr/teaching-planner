@@ -577,8 +577,9 @@ function stsExport() {
         const { items } = Core.place(tr, weeks, F.ppw);
         items.forEach(({ r, ws }) => {
           const topic = r.topic || r.mla || "", sub = r.sub || r.act || "", week = ws.length ? ws[0].n : null, last = list[list.length - 1];
-          if (last && last.term === n && last.topic === topic) { if (sub && !last.subs.includes(sub)) last.subs.push(sub); last.ids.push(r.id); }
-          else list.push({ term: n, topic, subs: sub ? [sub] : [], week, ids: [r.id] });
+          const act = String(r.act || "").trim();
+          if (last && last.term === n && last.topic === topic) { if (sub && !last.subs.includes(sub)) last.subs.push(sub); if (act && !last.acts.includes(act)) last.acts.push(act); last.ids.push(r.id); }
+          else list.push({ term: n, topic, subs: sub ? [sub] : [], acts: act ? [act] : [], week, ids: [r.id] });
         });
       });
       forms[f] = list;

@@ -120,6 +120,7 @@ with sync_playwright() as pw:
     A.wait_for_timeout(1500)
     ex = ROWS['u1']['data'].get('stsExport')
     ok(ex and ex['subjects']['Biology']['III'][0]['topic'] and ex['subjects']['Biology']['III'][0]['week'] == 1 and set(ex['subjects']) >= {'Biology', 'Chemistry', 'Mathematics'}, 'owner: schemes published for STS with planned weeks')
+    ok(ex['subjects']['Biology']['III'][0].get('acts'), 'learning activities included for STS')
     # 2c. attendance from STS fills registered and present numbers
     A.goto(BASE + '/planner/#lesson'); A.wait_for_timeout(1500)
     ok(A.is_visible('#lp-att'), 'owner: Attendance from STS button shown')
