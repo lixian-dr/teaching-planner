@@ -63,6 +63,10 @@ def handler(route, req):
                 if not row or str(row['rev']) != eq('rev'): return J([])
                 if body['rev'] != row['rev'] + 1: return J({'code': '40001', 'message': 'revision must increase by one'}, 400)
                 row.update(data=body['data'], rev=body['rev'], device=body.get('device')); return J([row])
+        if p == '/rest/v1/members': return J([{'school_id': 'sch', 'schools': {'name': 'Kinzudi Secondary School'}}] if uid == 'u2' else [])
+        if p == '/rest/v1/teacher_profiles': return J({'full_name': 'Mwl Juma Hamisi'}) if uid == 'u2' else (J(None) if single else J([]))
+        if p == '/rest/v1/teacher_assignments': return J([{'subject_id': 'sCHE', 'form': 2}, {'subject_id': 'sMAT', 'form': 1}, {'subject_id': 'sMAT', 'form': 2}] if uid == 'u2' else [])
+        if p == '/rest/v1/school_subjects': return J([{'id': 'sCHE', 'name': 'Chemistry'}, {'id': 'sMAT', 'name': 'Basic Mathematics'}, {'id': 'sBIO', 'name': 'Biology'}])
         if p == '/rest/v1/lesson_attendance':
             if req.method == 'POST': LA.append({**body, 'teacher': uid}); return J([], 201)
             return J([])
@@ -165,6 +169,11 @@ with sync_playwright() as pw:
     ok(ROWS.get('u2', {}).get('data', {}).get('settings', {}).get('school') == 'Old device school', "device's existing work uploaded")
     C.wait_for_timeout(1500); C.goto(BASE + '/planner/#lesson'); C.wait_for_timeout(1500)
     ok('stsExport' not in ROWS['u2']['data'] and C.is_visible('#lp-att'), 'an approved teacher who is not the owner: no schemes sent to STS, but attendance from their own STS')
+    groups = C.eval_on_selector_all('#subj optgroup', "els => els.map(g => g.label + ':' + [...g.children].map(o => o.value).join(','))")
+    ok(groups and groups[0] == 'Masomo yangu (My subjects):Chemistry,Mathematics' and C.input_value('#subj') == 'Chemistry', 'profile: her own subjects first; Chemistry chosen (%s)' % groups)
+    ok(C.input_value('#lp-form') == 'II' and '★' in C.inner_text('#lp-form'), 'profile: lesson form opens on Form II, which she teaches')
+    C.goto(BASE + '/planner/#setup'); C.wait_for_timeout(800)
+    ok(C.input_value('#s-school') == 'Old device school' and C.input_value('#s-teacher') == 'T', 'names she typed herself are kept')
     # 6. a teacher without the owner's approval: no device-only option, no syllabus, a message to contact Innovista Prime
     USERS['u3'] = {'email': 'mgeni@shule.test', 'pw': 'mgeni2026'}
     D = device(path='own'); open_app(D, 'own')

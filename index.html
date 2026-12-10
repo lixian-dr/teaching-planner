@@ -868,9 +868,52 @@ $("#lp-draft").addEventListener("click", async () => {
   } finally { btn.disabled = false; }
 });
 
+
+/* ---------- the teacher's Innovista Shule profile fills the Planner (asked once in the Hub's Karibu) ----------
+   Name and school go into Setup (unless the teacher typed their own); the subject list shows the teacher's own
+   subjects first, and the forms open on the ones the teacher teaches. */
+const ROMAN = { 1: "I", 2: "II", 3: "III", 4: "IV" };
+let PROFILE = null;
+async function profileFill() {
+  try {
+    const m = await sb.from("members").select("school_id,schools(name)").eq("user_id", store.uid).eq("active", true).limit(1);
+    if (m.error || !m.data || !m.data.length) return;
+    const sid = m.data[0].school_id;
+    const [pr, as, su] = await Promise.all([sb.from("teacher_profiles").select("full_name").eq("school_id", sid).eq("user_id", store.uid).maybeSingle(),
+      sb.from("teacher_assignments").select("subject_id,form").eq("school_id", sid).eq("user_id", store.uid), sb.from("school_subjects").select("id,name").eq("school_id", sid)]);
+    if (pr.error || !pr.data) return;
+    const auto = settings.auto || (settings.auto = {}); let changed = false;
+    const fill = (k, v) => { if (!v) return; if (!settings[k] || settings[k] === auto[k] || /^(name of school|teacher)/i.test(settings[k])) { if (settings[k] !== v) { settings[k] = v; changed = true; } auto[k] = v; } };
+    fill("teacher", pr.data.full_name); fill("school", String((m.data[0].schools && m.data[0].schools.name) || "").toUpperCase());
+    // the teacher's subjects, matched to the subjects the Planner has (e.g. "Basic Mathematics" ↔ "Mathematics")
+    const norm = v => String(v || "").toLowerCase().replace(/[^a-z]/g, "");
+    const planSubj = name => Object.keys(DATA.subjects).find(k => norm(k) === norm(name) || norm(name).includes(norm(k)) || norm(k).includes(norm(name)));
+    const byPlan = {};
+    (as.data || []).forEach(a => { const sub = (su.data || []).find(x => x.id === a.subject_id), k = sub && planSubj(sub.name); if (k) (byPlan[k] = byPlan[k] || new Set()).add(a.form); });
+    PROFILE = { subjects: Object.keys(byPlan), forms: byPlan };
+    if (PROFILE.subjects.length) {
+      if (!PROFILE.subjects.includes(settings.subject)) { settings.subject = PROFILE.subjects[0]; changed = true; }
+      const all = Object.keys(DATA.subjects), others = all.filter(k => !PROFILE.subjects.includes(k));
+      $("#subj").innerHTML = `<optgroup label="Masomo yangu (My subjects)">${PROFILE.subjects.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("")}</optgroup>` +
+        (others.length ? `<optgroup label="Mengine (Others)">${others.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("")}</optgroup>` : "");
+      $("#subj").value = settings.subject;
+      profileForms();
+    }
+    if (changed) { saveSettings(); cur = { ...blankLesson(), subject: settings.subject }; }
+  } catch (e) {}
+}
+/* open the form pickers on a form this teacher teaches in the current subject */
+function profileForms() {
+  const fs = PROFILE && PROFILE.forms[settings.subject]; if (!fs || !fs.size) return;
+  const first = ROMAN[[...fs].sort()[0]];
+  ["#sc-form", "#lp-form", "#lb-form"].forEach(sel => { const el = $(sel); if (!el) return;
+    el.querySelectorAll("option").forEach(o => { const n = { I: 1, II: 2, III: 3, IV: 4 }[o.value]; o.textContent = `Form ${o.value}` + (fs.has(n) ? " ★" : ""); });
+    if (!fs.has({ I: 1, II: 2, III: 3, IV: 4 }[el.value])) el.value = first; });
+  if (cur && !fs.has({ I: 1, II: 2, III: 3, IV: 4 }[cur.form])) cur.form = first;
+}
 /* ---------- subject switch ---------- */
 $("#subj").addEventListener("change", e => {
-  settings.subject = e.target.value; saveSettings();
+  settings.subject = e.target.value; saveSettings(); profileForms();
   const keep = cur ? { rb: cur.rb, rg: cur.rg, pb: cur.pb, pg: cur.pg } : {};
   cur = { ...blankLesson(), ...keep, remarks: "" }; rowOptions(); applyRow(true); route();
   toast(`Now working on ${settings.subject}.`);
@@ -923,6 +966,7 @@ route();
     stsData().then(() => clsOptions());
   }
   if (!store.uid) showState("local");
+  if (store.uid) await profileFill();
   rowOptions(); applyRow(true); route();
 })();
 }
