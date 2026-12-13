@@ -14,7 +14,7 @@ ALLOWED = {'u1', 'u2'}                      # the owner and teachers the owner a
 SYL = os.path.join(ROOT, 'api/_lib/syllabus.json')
 TOK, ROWS, SNAPS, CALLS, SYL_CALLS = {}, {}, [], [], []
 # the owner's STS: Form 3A with 3 girls and 2 boys; attendance on Monday 11 Jan 2027: 2 girls and 1 boy present (one of them late)
-STS = {'u1': {'classes': [{'id': 'c3a', 'name': 'Form 3A', 'form': 3, 'days': [1]}, {'id': 'c3b', 'name': 'Form 3B', 'form': 3, 'days': []}],
+STS = {'u1': {'subj': 'Biology', 'others': {'sCHE': {'settings': {'subjectEn': 'Chemistry'}, 'classes': [{'id': 'ch3', 'name': 'Form 3C', 'form': 3, 'days': []}], 'students': [], 'attendance': [], 'lessons': []}}, 'classes': [{'id': 'c3a', 'name': 'Form 3A', 'form': 3, 'days': [1]}, {'id': 'c3b', 'name': 'Form 3B', 'form': 3, 'days': []}],
               'students': [{'id': 's1', 'classId': 'c3a', 'gender': 'F'}, {'id': 's2', 'classId': 'c3a', 'gender': 'F'}, {'id': 's3', 'classId': 'c3a', 'gender': 'F'},
                            {'id': 's4', 'classId': 'c3a', 'gender': 'M'}, {'id': 's5', 'classId': 'c3a', 'gender': 'M'}, {'id': 's6', 'classId': 'c3b', 'gender': 'M'}],
               'attendance': [{'id': 'a1', 'classId': 'c3a', 'date': '2027-01-11', 'period': 1, 'marks': {'s1': 'P', 's2': 'L', 's3': 'A', 's4': 'P', 's5': 'A'}}],
@@ -134,6 +134,10 @@ with sync_playwright() as pw:
     ok(vals == ['3', '2', '2', '1'], 'attendance from STS: registered 3 girls 2 boys, present 2 girls 1 boy (%s)' % vals)
     ok('Form 3A' in A.inner_text('#lp-attmsg'), 'says which class it used (%s)' % A.inner_text('#lp-attmsg'))
     ok(A.input_value('#lp-cls') == 'c3a' and 'absent) 2' in A.inner_text('#lp-attmsg'), 'Form 3A chosen automatically (the stream with a register that day); absent count shown')
+    A.select_option('#subj', 'Chemistry'); A.wait_for_timeout(1500)
+    opts = A.eval_on_selector_all('#lp-cls option', 'els => els.map(e => e.textContent.trim())')
+    ok('Form 3C' in opts and 'Form 3A' not in ' '.join(opts), "Chemistry lesson: streams from STS's Chemistry space (%s)" % opts)
+    A.select_option('#subj', 'Biology'); A.wait_for_timeout(1500)
     A.select_option('#lp-cls', 'c3b'); A.wait_for_timeout(1500)
     vals = [A.input_value('#lp-' + k) for k in ('rg', 'rb')]
     ok(vals == ['0', '1'] and 'not in STS yet' in A.inner_text('#lp-attmsg'), 'another stream chosen: its registered numbers, and a clear note when it has no register (%s)' % A.inner_text('#lp-attmsg'))

@@ -438,10 +438,14 @@ let PLANNER_OWNER = false;
 /* STS data (own account) for the attendance pull; read once, refreshed on each pull */
 let STSD = null;
 async function stsData() {
-  let r; try { r = await sb.from("sts_data").select("classes:data->classes,students:data->students,attendance:data->attendance,lessons:data->lessons").eq("user_id", store.uid).maybeSingle(); } catch (e) { r = { error: e }; }
+  let r; try { r = await sb.from("sts_data").select("subj:data->settings->>subjectEn,classes:data->classes,students:data->students,attendance:data->attendance,lessons:data->lessons,others:data->others").eq("user_id", store.uid).maybeSingle(); } catch (e) { r = { error: e }; }
   if (r.error) return { error: "Hakuna mtandao. (No internet.)" };
   if (!r.data) return { error: "STS haina data mtandaoni bado. (No STS data online yet.)" };
-  STSD = { classes: r.data.classes || [], students: r.data.students || [], att: r.data.attendance || [], lessons: r.data.lessons || [] };
+  // STS keeps one space per subject: use the one for the subject being planned
+  const norm = v => String(v || "").toLowerCase().replace(/[^a-z]/g, ""), same = n => norm(n) === norm(settings.subject) || norm(n).includes(norm(settings.subject)) || norm(settings.subject).includes(norm(n));
+  let w = r.data;
+  if (!same(r.data.subj)) { const o = Object.values(r.data.others || {}).find(x => x && x.settings && same(x.settings.subjectEn)); if (o) w = o; }
+  STSD = { classes: w.classes || [], students: w.students || [], att: w.attendance || [], lessons: w.lessons || [] };
   return STSD;
 }
 /* the stream picker: STS classes of this lesson's form; picks the linked class, the one with a register that day, or the only one */
@@ -913,7 +917,7 @@ function profileForms() {
 }
 /* ---------- subject switch ---------- */
 $("#subj").addEventListener("change", e => {
-  settings.subject = e.target.value; saveSettings(); profileForms();
+  settings.subject = e.target.value; saveSettings(); profileForms(); if (store.uid) stsData().then(() => clsOptions());
   const keep = cur ? { rb: cur.rb, rg: cur.rg, pb: cur.pb, pg: cur.pg } : {};
   cur = { ...blankLesson(), ...keep, remarks: "" }; rowOptions(); applyRow(true); route();
   toast(`Now working on ${settings.subject}.`);
