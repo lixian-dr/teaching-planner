@@ -955,7 +955,15 @@ route();
     if (d && Array.isArray(d.rows)) {
       const res = new Map(formData(f).rows.map(r => [r.mla, r.res])), refs = new Map(formData(f).rows.map(r => [r.act, r.ref]));
       sch()[f] = d.rows.map(r => { const x = { ...r, res: res.get(r.mla) || r.res };
-        if (x.ref === "MoEST (2023)" && refs.get(x.act) && refs.get(x.act) !== x.ref) x.ref = refs.get(x.act); if (x.remark === Core.defaultRemark(x)) delete x.remark; return x; });
+        if (x.ref === "MoEST (2023)" && refs.get(x.act) && refs.get(x.act) !== x.ref) x.ref = refs.get(x.act); if (x.remark === Core.defaultRemark(x)) delete x.remark;
+        if (x.meth === "Resourceful person") x.meth = "Resource person"; return x; });
+      // Dec 2026: History and Geography periods per week corrected to the official table (History 3/4, Geography 2/3).
+      // A saved scheme still sized for the old periods (same total as before) takes the new periods row by row.
+      const OLD = { History: { I: 70, II: 70, III: 105, IV: 105 }, Geography: { I: 105, II: 105 } }[subj];
+      if (OLD && OLD[f]) {
+        const tot = sch()[f].reduce((a, r) => a + (Number(r.p) || 0), 0);
+        if (tot === OLD[f]) { const np = new Map(formData(f).rows.map(r => [r.act, r.p])); sch()[f].forEach(r => { if (np.has(r.act)) r.p = np.get(r.act); }); saveScheme(f); }
+      }
     }
   }
   settings.subject = DATA.subjects[cur0] ? cur0 : "Biology";
