@@ -962,6 +962,13 @@ route();
         if (x.meth === "Resourceful person") x.meth = "Resource person"; return x; });
       // Dec 2026: History and Geography periods per week corrected to the official table (History 3/4, Geography 2/3).
       // A saved scheme still sized for the old periods (same total as before) takes the new periods row by row.
+      // Dec 2026: every row now lists 2–3 methods and 2 assessment tools. A saved row still holding only the
+      // original single method / tool (the start of the new list) takes the fuller list; a teacher's own wording is kept.
+      { const full = new Map(formData(f).rows.map(r => [r.act, r])); let ch = false;
+        sch()[f].forEach(r => { const s = full.get(r.act); if (!s) return;
+          if (r.meth && s.meth !== r.meth && s.meth.startsWith(r.meth + ", ")) { r.meth = s.meth; ch = true; }
+          if (r.tool && s.tool !== r.tool && s.tool.startsWith(r.tool + ", ")) { r.tool = s.tool; ch = true; } });
+        if (ch) saveScheme(f); }
       const OLD = { History: { I: 70, II: 70, III: 105, IV: 105 }, Geography: { I: 105, II: 105 } }[subj];
       if (OLD && OLD[f]) {
         const tot = sch()[f].reduce((a, r) => a + (Number(r.p) || 0), 0);
