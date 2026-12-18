@@ -93,6 +93,27 @@
     return bookApa.includes("(Rev. ed.)") ? bookApa.replace("(Rev. ed.)", `(Rev. ed., ${pg})`) : bookApa.replace(/\. (Tanzania Institute of Education\.)$/, ` (${pg}). $1`);
   }
 
+  // ---------- cover page (scheme of work and log book): government heading, council, school, then the details on the left ----------
+  const COVER_GOV = ["THE UNITED REPUBLIC OF TANZANIA", "PRIME MINISTER'S OFFICE", "REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT"];
+  function coverContent(ctx, title) {
+    const out = [{ text: COVER_GOV.join("\n"), alignment: "center", bold: true, fontSize: 12, lineHeight: 1.25, characterSpacing: 0.6, margin: [0, 34, 0, 0] }];
+    if (ctx.council) out.push(B(String(ctx.council).toUpperCase(), { alignment: "center", bold: true, fontSize: 12, characterSpacing: 0.6, margin: [0, 8, 0, 0] }));
+    out.push(B(String(ctx.school || "").toUpperCase(), { alignment: "center", bold: true, fontSize: 20, color: "#1D3557", characterSpacing: 1, margin: [0, 8, 0, 0] }));
+    if (ctx.region) out.push(B(ctx.region, { alignment: "center", fontSize: 11, color: "#444444", margin: [0, 2, 0, 0] }));
+    out.push({ canvas: [{ type: "line", x1: 0, y1: 0, x2: 470, y2: 0, lineWidth: 1.6, lineColor: "#1D3557" }], alignment: "center", margin: [0, 16, 0, 16] });
+    out.push(B(title, { alignment: "center", bold: true, fontSize: 32, color: "#1D3557", characterSpacing: 2, margin: [0, 0, 0, 22] }));
+    const rows = [["Subject", ctx.subject], ["Form", ctx.formName], ["Year", ctx.year], ["Terms", "Term I and Term II"], ["Subject Teacher", ctx.teacher]]
+      .map(([k, v]) => [B(k, { bold: true, color: "#1D3557" }), B(v)]);
+    out.push({ table: { widths: [150, 330], body: rows }, fontSize: 13, margin: [150, 0, 0, 0],
+      layout: { hLineWidth: (i, node) => (i === 0 ? 0 : 0.5), vLineWidth: () => 0, hLineColor: () => "#C9D0DA", paddingTop: () => 6, paddingBottom: () => 6, paddingLeft: () => 4 },
+      pageBreak: "after" });
+    return out;
+  }
+  // a double frame on the cover page only; later pages count from 1
+  const coverFrame = (cur, size) => cur === 1 ? { canvas: [
+    { type: "rect", x: 28, y: 28, w: size.width - 56, h: size.height - 56, lineWidth: 2.2, lineColor: "#1D3557" },
+    { type: "rect", x: 38, y: 38, w: size.width - 76, h: size.height - 76, lineWidth: 0.7, lineColor: "#1D3557" }] } : null;
+
   function schemeDoc(ctx, pageOf) {
     // ctx: {school, teacher, subject, year, form, ppw, terms:[{name, cal, rows}], references:[], bookApa, syllabusApa}
     // pageOf: {rowId: pageNumber} from a previous layout pass, so merged cells never run across a page break
@@ -102,7 +123,7 @@
     const widths = DX.map(x => x * avail / sum - 8.2);
     const H = ["Main Competence", "Specific Competences", "Main Learning Activities", "Specific Learning Activities", "Month", "Week", "No. of Periods",
       "Teaching and Learning Methods", "Teaching and Learning Resources", "Assessment Tools", "References", "Remarks"];
-    const content = [];
+    const content = coverContent(ctx, "SCHEME OF WORK");
     ctx.terms.forEach((term, ti) => {
       const { weeks } = termWeeks(term.cal);
       const pl = place(term.rows, weeks, ctx.ppw);
@@ -143,7 +164,8 @@
     }
     return {
       pageSize: "A4", pageOrientation: "landscape", pageMargins: [24, 24, 24, 28],
-      footer: (cur) => B(`${ctx.subject} Form ${ctx.formName} Scheme of Work ${ctx.year} – page ${cur}`, { alignment: "center", fontSize: 7, margin: [0, 8, 0, 0] }),
+      footer: (cur) => cur === 1 ? null : B(`${ctx.subject} Form ${ctx.formName} Scheme of Work ${ctx.year} – page ${cur - 1}`, { alignment: "center", fontSize: 7, margin: [0, 8, 0, 0] }),
+      background: coverFrame,
       defaultStyle: { fontSize: 7.2, lineHeight: 1.05 },
       styles: { title: { fontSize: 14, bold: true, alignment: "center", margin: [0, 0, 0, 6] }, th: { bold: true, color: "#FFFFFF", fillColor: "#2F5597", alignment: "center", fontSize: 7.2 }, sep: { bold: true, alignment: "center" } },
       content,
@@ -204,9 +226,11 @@
     });
     return {
       pageSize: "A4", pageOrientation: "landscape", pageMargins: [24, 24, 24, 28],
-      footer: (cur) => B(`${ctx.subject} Form ${ctx.formName} Subject Log Book ${ctx.year} – page ${cur}`, { alignment: "center", fontSize: 7, margin: [0, 8, 0, 0] }),
+      footer: (cur) => cur === 1 ? null : B(`${ctx.subject} Form ${ctx.formName} Subject Log Book ${ctx.year} – page ${cur - 1}`, { alignment: "center", fontSize: 7, margin: [0, 8, 0, 0] }),
+      background: coverFrame,
       defaultStyle: { fontSize: 8.5 },
       content: [
+        ...coverContent(ctx, "SUBJECT LOG BOOK"),
         B("SUBJECT LOG BOOK", { fontSize: 14, bold: true, alignment: "center", margin: [0, 0, 0, 4] }),
         { text: [{ text: "NAME OF SCHOOL: ", bold: true }, ctx.school.toUpperCase()], alignment: "center", fontSize: 11, margin: [0, 0, 0, 4] },
         { columns: [

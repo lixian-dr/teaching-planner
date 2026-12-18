@@ -89,6 +89,8 @@ section[hidden]{display:none}
     <div class="grid">
       <div><label for="s-school">Name of school</label><input id="s-school"></div>
       <div><label for="s-teacher">Teacher's name</label><input id="s-teacher"></div>
+      <div><label for="s-council">Council (Halmashauri), for the cover page</label><input id="s-council" placeholder="e.g. Ubungo Municipal Council"></div>
+      <div><label for="s-region">Region (Mkoa), for the cover page</label><input id="s-region" placeholder="e.g. Dar es Salaam"></div>
       <div><label for="s-year">Year</label><input id="s-year" type="number" min="2024" max="2040"></div>
     </div>
   </div>
@@ -557,7 +559,7 @@ function placement(f) {
 }
 function ctxFor(f) {
   const F = formData(f);
-  return { school: settings.school, teacher: settings.teacher, subject: settings.subject, year: settings.year, form: f, formName: FNAME[f], ppw: F.ppw,
+  return { school: settings.school, teacher: settings.teacher, council: settings.council || "", region: settings.region || "", subject: settings.subject, year: settings.year, form: f, formName: FNAME[f], ppw: F.ppw,
     terms: ["I", "II"].map(n => ({ name: n, cal: termCal(n), rows: rowsOf(f).filter(r => r.term === n) })),
     references: [SD().syllabusApa, F.apa].filter(Boolean), bookApa: F.apa, syllabusApa: SD().syllabusApa };
 }
@@ -617,6 +619,7 @@ function makePdf(doc, filename) {
 /* ---------- Setup view ---------- */
 function renderSetup() {
   $("#s-school").value = settings.school; $("#s-teacher").value = settings.teacher; $("#s-year").value = settings.year;
+  $("#s-council").value = settings.council || ""; $("#s-region").value = settings.region || "";
   $("#terms").innerHTML = ["I", "II"].map(n => { const t = termCal(n); return `
     <div class="card"><h2 class="h2">Term ${n}</h2>
       <div class="grid">
@@ -645,7 +648,7 @@ function drawStrip(n) {
   const ppws = [...new Set(FORMS.map(f => formData(f).ppw))];
   $("#sum-" + n).textContent = `${weeks.length} weeks · ${teach} teaching · ${settings.subject}: ${ppws.map(p => teach * p).join(" / ")} periods`;
 }
-["school", "teacher", "year"].forEach(k => $("#s-" + k).addEventListener("change", e => { settings[k] = k === "year" ? Number(e.target.value) : e.target.value; saveSettings(); }));
+["school", "teacher", "council", "region", "year"].forEach(k => $("#s-" + k).addEventListener("change", e => { settings[k] = k === "year" ? Number(e.target.value) : e.target.value; saveSettings(); }));
 
 /* ---------- Scheme view ---------- */
 function renderScheme() {
