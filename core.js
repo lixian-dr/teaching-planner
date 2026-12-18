@@ -102,11 +102,10 @@
     if (ctx.region) out.push(B(ctx.region, { alignment: "center", fontSize: 11, color: "#444444", margin: [0, 2, 0, 0] }));
     out.push({ canvas: [{ type: "line", x1: 0, y1: 0, x2: 470, y2: 0, lineWidth: 1.6, lineColor: "#1D3557" }], alignment: "center", margin: [0, 16, 0, 16] });
     out.push(B(title, { alignment: "center", bold: true, fontSize: 32, color: "#1D3557", characterSpacing: 2, margin: [0, 0, 0, 22] }));
-    const rows = [["Subject", ctx.subject], ["Form", ctx.formName], ["Year", ctx.year], ["Terms", "Term I and Term II"], ["Subject Teacher", ctx.teacher]]
-      .map(([k, v]) => [B(k, { bold: true, color: "#1D3557" }), B(v)]);
-    out.push({ table: { widths: [150, 330], body: rows }, fontSize: 13, margin: [150, 0, 0, 0],
-      layout: { hLineWidth: (i, node) => (i === 0 ? 0 : 0.5), vLineWidth: () => 0, hLineColor: () => "#C9D0DA", paddingTop: () => 6, paddingBottom: () => 6, paddingLeft: () => 4 },
-      pageBreak: "after" });
+    // details on the left, one per line, under the centred headings
+    const rows = [["Subject", ctx.subject], ["Form", ctx.formName], ["Year", ctx.year], ["Terms", "Term I and Term II"], ["Subject Teacher", ctx.teacher]];
+    rows.forEach(([k, v], i) => out.push({ text: [{ text: k.toUpperCase() + ": ", bold: true, color: "#1D3557" }, String(v == null ? "" : v)],
+      fontSize: 14, margin: [40, i ? 20 : 10, 0, 0], pageBreak: i === rows.length - 1 ? "after" : undefined }));
     return out;
   }
   // a double frame on the cover page only; later pages count from 1
